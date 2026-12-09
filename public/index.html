@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://pagead2.googlesyndication.com https://*.googlesyndication.com https://www.googletagmanager.com https://*.google.com https://*.gstatic.com https://*.doubleclick.net https://*.googleadservices.com https://*.adtrafficquality.google https://fundingchoicesmessages.google.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob:; font-src 'self' data:; connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com https://*.google.com https://*.googlesyndication.com https://*.doubleclick.net https://*.adtrafficquality.google https://fundingchoicesmessages.google.com; frame-src https://*.google.com https://*.googlesyndication.com https://*.doubleclick.net https://*.adtrafficquality.google https://fundingchoicesmessages.google.com; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<!--META-->
+<title>Who Would Win? Physics-Based Battle Simulator | ClashLabs</title>
+<meta name="description" content="Pick any two sides (50 chickens vs a wolf, 100 men vs a gorilla), choose a strength test and watch real physics settle it. Free, instant, no signup.">
+<meta property="og:title" content="Who would win? Physics decides.">
+<meta property="og:description" content="50 chickens vs a wolf. 100 men vs a gorilla. Pick a strength test and watch real physics settle it.">
+<!--/META-->
+<meta property="og:type" content="website">
+<meta property="og:image" content="assets/img/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0d0f24">
+<!-- <meta name="google-adsense-account" content="ca-pub-XXXXXXXXXXXXXXXX"> -->
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="assets/img/icon-180.png">
+<link rel="manifest" href="site.webmanifest">
+<link rel="stylesheet" href="assets/css/styles.css">
+<link rel="modulepreload" href="assets/js/physics.js">
+<link rel="modulepreload" href="assets/js/data.js">
+<link rel="modulepreload" href="assets/js/gl.js">
+<link rel="modulepreload" href="assets/js/avatars.js">
+<link rel="modulepreload" href="assets/js/stage.js">
+<script src="assets/js/config.js" defer></script>
+<script src="assets/js/monetize.js" defer></script>
+<script type="module" src="assets/js/app.js"></script>
+<!--JSONLD-->
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"ClashLabs","applicationCategory":"GameApplication","operatingSystem":"Any","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"description":"A free, physics-based 'who would win' simulator: pick two sides and a strength test, watch the animation and get a data-driven explanation."}</script>
+<!--/JSONLD-->
+</head>
+<body data-preset="">
+<a class="skip" href="#arena">Skip to the arena</a>
+<header class="site-header">
+  <a class="brand" href="./" aria-label="ClashLabs home">
+    <svg class="brand-mark" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#ffd23f"/><path d="M24 10h16v4h-3v12l13 20c3 5 0 10-6 10H20c-6 0-9-5-6-10l13-20V14h-3z" fill="#0d0f24"/><path d="M33 26l-9 15h8l-3 11 11-16h-8l4-10z" fill="#ffd23f"/></svg>
+    <span>Clash<b>Labs</b></span>
+  </a>
+  <nav class="site-nav" aria-label="Main">
+    <a href="./#daily" class="nav-daily" data-daily>📅 <span>Daily</span></a>
+    <a href="tests.html">Tests</a>
+    <a href="rankings/">Rankings</a>
+    <a href="faq.html">FAQ</a>
+  </nav>
+</header>
+
+<main>
+<section class="app" id="lab" aria-label="Battle simulator">
+<!--HERO-->
+<section class="hero">
+  <h1>Who would win? <span class="hl">Physics decides.</span></h1>
+  <p class="lede">Pick any two sides in any numbers, like <b>50 chickens vs a wolf</b> or <b>100 men vs a gorilla</b>. Choose a strength test and watch real physics settle it.</p>
+</section>
+<!--/HERO-->
+  <aside class="panel" id="panel" aria-label="Choose your fighters">
+    <div class="corners">
+      <button type="button" class="corner red" data-corner="A" aria-pressed="true">
+        <span class="c-img"><img alt="" width="88" height="88" data-cimg="A"></span>
+        <span class="c-txt"><span class="c-tag">Red<span class="c-tag-x"> corner</span></span><span class="c-name" data-cname="A"></span></span>
+        <span class="c-count" data-ccount="A"></span>
+      </button>
+      <button type="button" class="swap" id="swapBtn" aria-label="Swap corners" title="Swap corners">⇄</button>
+      <button type="button" class="corner blue" data-corner="B" aria-pressed="false">
+        <span class="c-img"><img alt="" width="88" height="88" data-cimg="B"></span>
+        <span class="c-txt"><span class="c-tag">Blue<span class="c-tag-x"> corner</span></span><span class="c-name" data-cname="B"></span></span>
+        <span class="c-count" data-ccount="B"></span>
+      </button>
+    </div>
+    <div class="counter" id="counter">
+      <div class="stepper" role="group" aria-label="How many">
+        <button type="button" class="step" data-dir="-1" aria-label="Fewer">−</button>
+        <label class="count-wrap"><span class="count-x" aria-hidden="true">×</span><input class="count-in" id="countIn" inputmode="numeric" autocomplete="off" aria-label="How many"></label>
+        <button type="button" class="step" data-dir="1" aria-label="More">+</button>
+      </div>
+      <div class="chips" id="chips"></div>
+    </div>
+    <p class="duel-note" id="duelNote" hidden></p>
+    <button type="button" class="unlock-bar" id="unlockBar"><span class="ub-i" aria-hidden="true">🔓</span><b id="unlockCount"></b><span class="ub-go">Tap &amp; spin →</span></button>
+    <div class="cats" id="cats" role="tablist" aria-label="Categories"></div>
+    <div class="roster" id="roster" role="listbox" aria-label="Fighters"></div>
+  </aside>
+
+  <div class="arena" id="arena">
+    <canvas id="stage" role="img" aria-label="3D arena showing the two sides"></canvas>
+    <div class="hud">
+      <div class="hud-top">
+        <button type="button" class="hud-btn" id="diceBtn" title="Surprise me"><span aria-hidden="true">🎲</span><span class="lbl">Surprise me</span></button>
+        <button type="button" class="hud-btn" id="guessBtn" title="Guess how many it takes"><span aria-hidden="true">🎯</span><span class="lbl">Guess</span></button>
+        <button type="button" class="hud-btn" id="unlockBtn" title="Unlock fighters: tap the clicker, spin the wheel"><span aria-hidden="true">🎰</span><span class="lbl">Unlock</span><span class="hud-n" id="unlockN"></span></button>
+        <p class="matchup" id="matchup" aria-live="polite"><span class="m-a" id="mA"></span><span class="m-vs">vs</span><span class="m-b" id="mB"></span></p>
+        <button type="button" class="hud-btn icon" id="soundBtn" aria-pressed="true" aria-label="Sound on">🔊</button>
+      </div>
+      <div class="tags" aria-hidden="true"><span class="tag red" id="tagA"></span><span class="tag blue" id="tagB"></span></div>
+      <div class="meter" id="meter" aria-hidden="true"><span class="meter-a" id="meterA"></span><span class="meter-b" id="meterB"></span><span class="meter-knot" id="meterKnot"></span></div>
+      <p class="callout" id="callout" aria-live="assertive"></p>
+      <p class="quip" id="quip"></p>
+      <div class="controls" id="controls">
+        <p class="challenge" id="challenge" hidden></p>
+        <button type="button" class="law" id="law" aria-haspopup="dialog"><span class="law-i" aria-hidden="true">⚛</span><b id="lawName"></b><code id="lawF"></code><span class="law-q" aria-hidden="true">?</span></button>
+        <div class="fightbar">
+          <button type="button" class="bet red" data-bet="A"><small>I bet on</small><b data-betname="A"></b></button>
+          <button type="button" class="fight" id="fightBtn"><span>FIGHT!</span></button>
+          <button type="button" class="bet blue" data-bet="B"><small>I bet on</small><b data-betname="B"></b></button>
+        </div>
+        <div class="tests" id="tests" role="radiogroup" aria-label="Strength test"></div>
+      </div>
+      <button type="button" class="skipbtn" id="skipBtn" hidden>Skip ⏭</button>
+      <section class="result" id="result" hidden aria-live="polite">
+        <button type="button" class="r-close" id="rClose" aria-label="Back to the setup">✕</button>
+        <p class="r-call" id="rCall" hidden></p>
+        <button type="button" class="r-law" id="rLaw" aria-haspopup="dialog"></button>
+        <h2 class="r-title" id="rTitle"></h2>
+        <p class="r-line" id="rLine"></p>
+        <div class="r-actions">
+          <button type="button" class="btn gold" id="tryBtn" hidden></button>
+          <button type="button" class="btn" id="rematchBtn">↻ Rematch</button>
+          <button type="button" class="btn" id="nextBtn"></button>
+        </div>
+        <div class="r-score" id="rScore" role="group" aria-label="This matchup in every test"></div>
+        <div class="r-share">
+          <button type="button" class="chipbtn hot" id="videoBtn">🎬 Make the clip</button>
+          <button type="button" class="chipbtn" id="challengeBtn">🤝 Challenge a friend</button>
+          <button type="button" class="chipbtn" id="cardBtn">🖼️ Image</button>
+          <button type="button" class="chipbtn" id="shareLinkBtn">🔗 Link</button>
+          <button type="button" class="chipbtn" id="whyBtn" aria-expanded="false" aria-controls="rWhy">🧪 Why?</button>
+        </div>
+        <ul class="r-why" id="rWhy" hidden></ul>
+      </section>
+    </div>
+    <div class="nogl" id="nogl" hidden><p><b>The 3D arena can't draw right now.</b> Reload the page. If it keeps happening, turn on hardware acceleration or try a recent Chrome, Safari, Edge or Firefox.</p></div>
+  </div>
+</section>
+
+<div class="below">
+
+<section class="hot" aria-labelledby="hotTitle">
+  <h2 id="hotTitle">🔥 Matchups everyone argues about</h2>
+  <div class="hot-list" id="hot"></div>
+</section>
+
+<div class="ad-wrap" data-ad-host><span class="ad-label">Advertisement</span><div class="ad-slot" data-ad="inFeed"></div></div>
+
+<!--CONTENT-->
+<section class="content" id="how">
+  <h2>Go deeper</h2>
+  <div class="explore">
+    <a class="ex-card" href="tests.html"><span class="ex-i" aria-hidden="true">⚛</span><b>The 9 tests</b><span>Every formula, what each symbol means, and the numbers worked through.</span></a>
+    <a class="ex-card" href="rankings/"><span class="ex-i" aria-hidden="true">🏆</span><b>Rankings</b><span>All 39 contestants ranked in every test, from ants to the T. rex.</span></a>
+    <a class="ex-card" href="faq.html"><span class="ex-i" aria-hidden="true">❓</span><b>FAQ</b><span>Can 100 men beat a gorilla? Is the charge a fight? Short answers with numbers.</span></a>
+    <a class="ex-card" href="methodology.html"><span class="ex-i" aria-hidden="true">🔬</span><b>Methodology</b><span>The rules, the data sources, and how sure we are.</span></a>
+  </div>
+
+  <h2>Popular matchups</h2>
+  <ul class="popular" id="popular">
+    <li><a href="vs/gorilla-vs-man/">Gorilla vs man</a></li>
+    <li><a href="vs/chicken-vs-wolf/">Chicken vs wolf</a></li>
+    <li><a href="vs/ant-vs-elephant/">Ant vs elephant</a></li>
+    <li><a href="vs/grizzly-vs-kid/">Grizzly bear vs kid</a></li>
+    <li><a href="vs/lion-vs-tiger/">Lion vs tiger</a></li>
+    <li><a href="vs/gorilla-vs-grizzly/">Gorilla vs grizzly</a></li>
+    <li><a href="vs/elephant-vs-sumo/">Sumo wrestler vs elephant</a></li>
+    <li><a href="vs/man-vs-trex/">Man vs T. rex</a></li>
+    <li><a href="vs/horse-vs-strongman/">Strongman vs draft horse</a></li>
+    <li><a href="vs/chimp-vs-man/">Chimpanzee vs man</a></li>
+    <li><a href="vs/cat-vs-dog/">Cat vs dog</a></li>
+    <li><a href="vs/goose-vs-mma/">Goose vs MMA fighter</a></li>
+  </ul>
+  <p><a class="more" href="rankings/">See the strength rankings for all 39 contestants →</a></p>
+</section>
+<!--/CONTENT-->
+
+<div class="ad-wrap" data-ad-host><span class="ad-label">Advertisement</span><div class="ad-slot" data-ad="footer"></div></div>
+</div>
+</main>
+
+<footer class="site-footer">
+  <p class="footer-brand"><b>ClashLabs</b>: who would win? Physics decides.</p>
+  <nav aria-label="Footer"><a href="tests.html">The 9 tests</a><a href="methodology.html">Methodology</a><a href="faq.html">FAQ</a><a href="rankings/">Rankings</a><a href="about.html">About</a><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a><a href="#" data-consent-open>Cookie settings</a></nav>
+  <p class="muted small">Strength contests only. No animals (or toddlers) were harmed. Results come from a simplified physics model with estimated data, made for fun and learning.</p>
+</footer>
+
+<dialog class="sheet daily" id="daily" aria-labelledby="dailyTitle">
+  <div class="sheet-inner">
+    <div class="sheet-head">
+      <div><p class="kicker">New every day</p><h2 id="dailyTitle">Daily Clash <span id="dailyNum"></span></h2></div>
+      <button type="button" class="icon-btn" data-close aria-label="Close">✕</button>
+    </div>
+    <p class="muted" id="dailyIntro">One matchup, every test. Call each winner, then see how physics scores you.</p>
+    <div class="daily-match" id="dailyMatch"></div>
+    <ol class="daily-rows" id="dailyRows"></ol>
+    <div class="daily-actions">
+      <button type="button" class="btn gold" id="dailyLock" disabled>Lock in my calls</button>
+      <button type="button" class="btn" id="dailyShare" hidden>📋 Share my score</button>
+    </div>
+    <p class="daily-result" id="dailyResult" aria-live="polite"></p>
+  </div>
+</dialog>
+
+<dialog class="sheet guess" id="guess" aria-labelledby="guessTitle">
+  <div class="sheet-inner">
+    <div class="sheet-head">
+      <div><p class="kicker">Physics quiz</p><h2 id="guessTitle">🎯 Guess how many</h2></div>
+      <button type="button" class="icon-btn" data-close aria-label="Close">✕</button>
+    </div>
+    <div class="daily-match" id="gMatch"></div>
+    <p class="g-q" id="gQ"></p>
+    <div class="g-pick">
+      <output class="g-val" id="gVal" for="gRange"></output>
+      <input type="range" class="g-range" id="gRange" min="0" max="900" step="1" value="200" aria-label="Your guess">
+      <div class="g-ticks" aria-hidden="true"><span>1</span><span>1K</span><span>1M</span><span>1B</span></div>
+      <div class="g-steps"><button type="button" class="step" id="gLess" aria-label="Fewer">−</button><button type="button" class="step" id="gMore" aria-label="More">+</button></div>
+    </div>
+    <div class="daily-actions">
+      <button type="button" class="btn gold" id="gGo">Lock it in</button>
+      <button type="button" class="btn" id="gWatch" hidden>▶ Watch it</button>
+      <button type="button" class="btn" id="gShare" hidden>📋 Share</button>
+      <button type="button" class="btn" id="gNext" hidden>Next puzzle →</button>
+    </div>
+    <p class="daily-result" id="gResult" aria-live="polite"></p>
+  </div>
+</dialog>
+
+<dialog class="sheet unlockdlg" id="unlockDlg" aria-labelledby="unlockTitle">
+  <div class="sheet-inner">
+    <div class="sheet-head">
+      <div><p class="kicker">Fighter unlocks</p><h2 id="unlockTitle">Tap, charge, spin!</h2></div>
+      <button type="button" class="icon-btn" data-close aria-label="Close">✕</button>
+    </div>
+    <div id="unlockBody"></div>
+  </div>
+</dialog>
+<dialog class="sheet lawdlg" id="lawDlg" aria-labelledby="lawTitle">
+  <div class="sheet-inner">
+    <div class="sheet-head">
+      <div><p class="kicker">The physics</p><h2 id="lawTitle"></h2></div>
+      <button type="button" class="icon-btn" data-close aria-label="Close">✕</button>
+    </div>
+    <p class="law-big"><span class="law-i" aria-hidden="true">⚛</span><b id="lawBigName"></b><code id="lawBig"></code></p>
+    <p id="lawIdea"></p>
+    <dl class="law-terms" id="lawTerms"></dl>
+    <h3 class="law-h">With the numbers on screen</h3>
+    <ul class="worked" id="lawEx"></ul>
+    <p class="muted small" id="lawDuel" hidden></p>
+    <p><a id="lawMore" href="tests.html">All 9 tests and their formulas →</a></p>
+  </div>
+</dialog>
+
+<dialog class="sheet exporter" id="exporter" aria-labelledby="exportTitle">
+  <div class="exporter-inner">
+    <h2 id="exportTitle">Recording your clip…</h2>
+    <p class="muted" id="exportNote">Keep this tab open. It records in real time, about 10 seconds.</p>
+    <div class="progress"><span id="exportBar"></span></div>
+    <video id="exportPreview" playsinline controls hidden></video>
+    <div class="exporter-actions">
+      <button type="button" class="btn gold" id="exportSave" hidden>⬇️ Save / share video</button>
+      <button type="button" class="btn" id="exportClose">Close</button>
+    </div>
+  </div>
+</dialog>
+
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+<noscript><p class="noscript">ClashLabs needs JavaScript to run the simulator. The explanations below still work without it.</p></noscript>
+</body>
+</html>

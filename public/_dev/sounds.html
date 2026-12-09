@@ -1,0 +1,19 @@
+<!doctype html><html><head><meta charset="utf-8"><title>sounds</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  body { margin: 0; padding: 1.2rem; background: #12123a; color: #fff; font: 15px/1.4 system-ui, sans-serif; }
+  h1 { font-size: 1.3rem; margin: 0 0 0.3rem; } h2 { font-size: 1rem; margin: 1.4rem 0 0.5rem; color: #ffd23f; }
+  p { color: #b9b9e6; margin: 0 0 0.6rem; max-width: 60rem; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 0.5rem; }
+  .card { background: #1d1d52; border-radius: 12px; padding: 0.6rem 0.7rem; }
+  .card b { display: block; margin-bottom: 0.15rem; } .card small { color: #9a9ad0; display: block; margin-bottom: 0.4rem; }
+  button { font: inherit; font-weight: 700; border: 0; border-radius: 999px; padding: 0.45rem 0.8rem; margin: 0 0.25rem 0.3rem 0; background: #2e9bff; color: #fff; cursor: pointer; }
+  button.alt { background: #3a3a7a; } button.gold { background: #ffd23f; color: #12123a; }
+  .row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem; }
+</style></head>
+<body>
+  <h1>ClashLabs sound check</h1>
+  <p>Every sound and character voice: recorded clips from assets/sfx (credits in assets/sfx/CREDITS.md) and the synthesised signature. Tap anything to hear it. "Hurt" is the yelp on a hit, "Lose" the cry just before the result, "×50" a crowd of that fighter. Try a phone speaker too.</p>
+  <div id="app"></div>
+  <script type="module" src="sounds-dev.js"></script>
+</body></html>

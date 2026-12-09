@@ -1,0 +1,14 @@
+{
+  "name": "ClashLabs: Who Would Win?",
+  "short_name": "ClashLabs",
+  "description": "Who would win? Pick two sides and a strength test. Physics decides.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#0d0f24",
+  "theme_color": "#0d0f24",
+  "icons": [
+    { "src": "assets/img/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "assets/img/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "assets/img/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

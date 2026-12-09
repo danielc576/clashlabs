@@ -1,0 +1,62 @@
+# GitHub Pages deploy. No data refresh: everything is generated from public/assets/js/data.js.
+# Before the first push: Settings > Pages > Source = "GitHub Actions" (else configure-pages fails).
+# The site lives at https://clashlabs.io/ (canonical tags, sitemap, robots.txt). A repo variable SITE_URL overrides it.
+name: Build & deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - id: pages
+        uses: actions/configure-pages@v5
+
+      - name: Physics calibration landmarks
+        run: node scripts/check.mjs
+
+      - name: Generate matchup pages, rankings and sitemap
+        env:
+          SITE_URL: ${{ vars.SITE_URL || 'https://clashlabs.io/' }}
+        run: |
+          case "$SITE_URL" in
+            https://*) echo "SITE_URL=$SITE_URL" ;;
+            *) echo "::warning title=SITE_URL::'$SITE_URL' is not https: canonical tags and sitemap.xml are skipped. Set the repo variable SITE_URL=https://<domain>/ and re-run." ;;
+          esac
+          node scripts/build.mjs
+          rm -rf public/_dev
+
+      - name: Strip comments (about 15% smaller first visit)
+        run: node scripts/strip.mjs public
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: public
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

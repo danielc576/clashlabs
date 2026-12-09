@@ -1,0 +1,74 @@
+<!--meta{"title":"How It Works: The Physics Behind Every Result | ClashLabs","desc":"The formulas, assumptions and data behind ClashLabs: grip-limited forces, the Ringelmann effect, ring capacity, momentum, power and the energy of a punch. Every number explained."}-->
+<article class="prose">
+  <p class="kicker"><a href="./">ClashLabs</a> › How it works</p>
+  <h1>How it works: the physics behind every result</h1>
+  <p class="lede" style="margin:0">ClashLabs doesn't pick winners at random or by vote. Every result comes out of a small physics model: the same inputs always give the same outcome, and the lab report shows the numbers that decided it. Here is exactly what the model does, and what it leaves out.</p>
+
+  <h2>The five rules every test shares</h2>
+  <h3>1. Grip caps every push and pull</h3>
+  <p>You can't push or pull harder than your feet can hold the ground. Each contestant has a traction coefficient μ (how much horizontal force its feet resist per unit of weight), so its usable force is:</p>
+  <p class="formula">F = min( muscle × m × g ,  μ × m × g )</p>
+  <p>This is why the heavier side usually wins tug of war, and why a 160 kg gorilla can't use most of its muscle there. Insects are the exception: claws and adhesive pads let them grip far beyond their weight (μ ≈ 5 in our model). That's how a dung beetle that pulls 1,141× its weight in a tunnel still loses on open ground.</p>
+
+  <h3>2. Groups lose effort as they grow (the Ringelmann effect)</h3>
+  <p>In 1913 Maximilien Ringelmann measured people pulling a rope: the bigger the group, the less each person pulled. Later studies (Ingham et al., 1974) confirmed coordination losses and "social loafing". We model each member's effort as:</p>
+  <p class="formula">effort per member = N ^ ( −0.25 × (1 − teamwork) )</p>
+  <p>Teamwork runs from 0 to 1: about 0.92 for ants and emperor penguins (proven cooperators), 0.55 for average adults, 0.1 for chickens, and nearly 0 for house cats. So 100 men pull at 60% each, while a million ants still manage 71%.</p>
+
+  <h3>3. Space is limited</h3>
+  <p>Numbers only help if they can reach. A regulation sumo ring is 4.55 m across, so only as many contestants as fit in half of it (8.1 m² ÷ body footprint) can push. A load only has so much edge to grab, or underside to crawl under. Past that limit, extra contestants watch from outside, and some matchups are impossible at any number.</p>
+
+  <h3>4. Motion follows Newton's second law</h3>
+  <p>Tug of war, sumo, arm wrestling and truck pulls are simulated step by step (120 steps per second): a = F<sub>net</sub> / m, with velocity, position and limits on how fast a side can walk backward. When a side is shoved back its grip drops to about 82–85% (kinetic friction is lower than static), so a contest that tips usually tips fast. In sumo that takes a real shove (over 0.1 m/s): a nudge at the charge only makes the feet re-plant.</p>
+
+  <h3>5. Everyone gets tired</h3>
+  <p>Force fades during long efforts: F(t) = F₀ × (stamina + (1 − stamina) × e<sup>−t/10 s</sup>). Wolves, ants and draft horses keep most of their strength. Big cats (cheetahs above all) and gorillas fade fast, which turns some close fights into comebacks.</p>
+
+  <h2>The nine tests</h2>
+  <p>Seven tests take crowds. Two are duels, because that's how the sport works: arm wrestling is one arm against one arm, and a race counts only the first one across the line. In a duel each side sends one champion, whatever the count. For each test's formula and what every symbol means, see <a href="tests.html">the nine tests</a>.</p>
+  <h3 id="m-brawl">🥊 Brawl</h3>
+  <p>A cartoon fight: punches, kicks, pounces and throws until one side is down. Every hit delivers the work its muscles do over the swing, E = F × d: a strike uses the force at the hand (or paw, or trunk) over 60% of the arm's length, a kick or pounce uses the push factor × body weight over 30% of the body's height. A throw lets gravity do the work instead: the target's weight falling half its height, E = m × g × h. To throw, the grabbers together must out-push the target's grip on the ground (μ × m × g), and a throw takes about two swings' time. Each fighter mixes in every move worth at least half its best one. A body goes down after about 25 J of hits per kilogram for a man-sized body, and more per kilogram for bigger bodies, because a hit has to get through thicker tissue (toughness ∝ m × m<sup>1/3</sup>). A hit can't do more than its target can take, but a big body's stomp can catch several small ones at once. Fighters swing about 1.5 times a second (faster when smaller) and land about 30% of their swings, scaled by how much quicker they are than the other side; trained fighters (MMA, ninja, gladiator, viking, knight, sumo, the boxing kangaroo) land and dodge 1.2 to 1.5× as well. Claws, teeth, horns and tusks count 1.5× and plate armour halves the damage taken (pressure, P = F / A; estimates). Only as many attackers as fit around one target can hit at once; the rest wait their turn, and the teamwork tax applies to the ones fighting. Damage pools down Lanchester-style until a side has nobody left. If nobody is out after two minutes, the judges score it for the side that did more of the damage it needs. Nobody is hurt: it's cartoon physics with imaginary gloves.</p>
+  <h3 id="m-tug">🪢 Tug of War</h3>
+  <p>Both sides pull a rope with everyone harnessed in. Pulling force uses rule 1 with each species' pull factor, then rule 2 for groups. The rope has to move 2.5 m. Ties at the start are decided by stamina.</p>
+  <h3 id="m-sumo">⭕ Sumo Push</h3>
+  <p>Ring capacity (rule 3) sets how many can push. Pushing force uses each species' push factor, capped by grip. The opening charge (tachiai) adds momentum from a 1.5 m run-up. The losing side is pushed 2 m to the edge of the ring.</p>
+  <h3 id="m-arm">💪 Arm Wrestling (duel)</h3>
+  <p>One arm against one arm. Each arm turns around its elbow (torque τ = F × r). The locked hands push on each other with equal and opposite force (Newton's third law), so what decides it is the force each arm can deliver at the hand: its torque divided by its lever arm. We use force at the hand from published or estimated arm strength. Hands grip fully, paws lose 40% (they can't close around a hand), and an elephant's trunk loses 20% at this angle. Wings, hooves, flippers, stumpy legs and tiny T. rex arms can't take part, so that test is greyed out for them. A crowd sends its champion: 100 men lose to a gorilla exactly as 1 man does.</p>
+  <h3 id="m-lift">🏋️ Lift-Off</h3>
+  <p>Each side tries to lift the other on a platform. Lifting capacity = lift factor × body mass × lifters engaged × effort. Lifters fit around the platform's edge, and small animals (under 35 cm) can also get underneath. The side that lifts the bigger share of the other wins. Small animals lift huge multiples of their own weight (the square-cube law: strength scales with cross-section, mass with volume), but in absolute terms it's still small.</p>
+  <h3 id="m-truck">🚚 Truck Pull</h3>
+  <p>Both sides pull identical vehicles 20 m: the biggest vehicle the stronger side could get rolling, from a toy car up to a jumbo jet. Rolling resistance is 1.5% of the vehicle's weight, and getting it moving takes 2.2× that. Pulling force is limited by grip and by power: F = min(F<sub>max</sub>, P / v). The first to 20 m wins.</p>
+  <h3 id="m-charge">💥 Head-On Charge</h3>
+  <p>A collision, not a fight: like two rugby packs meeting or two rams butting heads. Both sides run at each other from 12 m apart, reaching their top speed or whatever a 6 m run-up allows. Momentum p = m × v (with group effort). The collision is treated as perfectly inelastic: everyone ends up in one pile, and momentum conservation says the pile moves at (p<sub>A</sub> − p<sub>B</sub>) ÷ (m<sub>A</sub> + m<sub>B</sub>), toward the side with less momentum, then slides to a stop on friction. That holds even when a crowd arrives one body at a time. "Winning" means pushing the pile back. Nobody is hurt, because everyone in the lab wears imaginary helmets.</p>
+  <h3 id="m-sprint">🏁 100 m Sprint (duel)</h3>
+  <p>A one-on-one kinematics race. Speed follows v(t) = v<sub>max</sub> × (1 − e<sup>−t/τ</sup>), where τ = v<sub>max</sub> / a₀ and the launch acceleration a₀ is limited by grip (μ × g, at most 10 m/s²). After about 8 s, low-stamina runners slow down: v × (stamina + (1 − stamina) × e<sup>−(t − 8 s)/25 s</sup>). Ambush sprinters tire sooner: a house cat holds its 48 km/h for about 3 s and fades over about 9 s. Only the first across the line counts, so a crowd sends its champion: 1,000 men run exactly as fast as one.</p>
+  <h3 id="m-seesaw">⚖️ Giant Seesaw</h3>
+  <p>Each side climbs onto its own 4 m end of an 8 m, 0.8 m wide seesaw. Torque τ = m × g × d, where d is the distance from the pivot. Riders fill their end from the tip inward and may pile up to 2 m high, so a crowd's average lever arm shrinks as it grows. A body longer than the end can't sit at the tip: its centre of mass sits at least halfway in. The board rotates on Newton's second law for rotation (α = Δτ / I, with I = Σ m d²) until one end hits the ground. Gravity has no teamwork tax: every kilogram counts in full.</p>
+
+  <h2>The data</h2>
+  <p>Body masses and heights are typical adult values from standard references. Strength factors are estimates, calibrated against published measurements where they exist and labelled as rough for less-studied animals. Key sources:</p>
+  <ul>
+    <li>Ringelmann, M. (1913), group rope-pulling; Ingham, A. G. et al. (1974), "The Ringelmann effect", <i>J. Exp. Soc. Psychol.</i></li>
+    <li>O'Neill, M. C. et al. (2017), chimpanzee muscle produces ~1.35× human force per area, <i>PNAS</i>.</li>
+    <li>Knell, R. J. &amp; Allen, D. (2004), horned dung beetles pull 1,141× body weight, <i>Proc. R. Soc. B</i>.</li>
+    <li>Stevenson, R. D. &amp; Wassersug, R. J. (1993), "Horsepower from a horse", peak ~15 hp, <i>Nature</i>.</li>
+    <li>Dodds, R. M. et al. (2014), grip strength across the life course, <i>PLoS ONE</i>.</li>
+    <li>Wilson, A. M. et al. (2013), locomotion dynamics of hunting in wild cheetahs, <i>Nature</i>.</li>
+    <li>Carpenter, K. &amp; Smith, M. (2001), T. rex forelimb strength; Hutchinson, J. R. et al. (2011), T. rex body mass.</li>
+    <li>Gelblum, A. et al. (2015), cooperative transport in ants, <i>Nature Communications</i>.</li>
+  </ul>
+  <!--ROSTER_TABLE-->
+
+  <h2>How sure are we?</h2>
+  <p>The formulas are textbook physics: friction, torque, momentum, power, kinematics and levers, the same as in a first-year mechanics course. A physicist won't argue with τ = m × g × d. Where an expert could push back is on the <b>inputs</b> and the <b>simplifications</b>:</p>
+  <ul>
+    <li><b>Strength factors are estimates.</b> Body masses and top speeds are well measured. How hard a gorilla can arm-wrestle has never been measured, so we estimate it from muscle studies and label the rough ones.</li>
+    <li><b>Teamwork is a fitted curve.</b> The Ringelmann effect is real and measured in people, but the teamwork numbers for animals are our judgment.</li>
+    <li><b>Crowds are idealised.</b> We assume a crowd pulls in step, fills space evenly and never panics. Real crowds do worse.</li>
+    <li><b>One number per animal.</b> Real individuals vary by ±30% or more, so close results could go either way.</li>
+  </ul>
+  <p>So the fair claim is: <i>with typical bodies and these assumptions, this is what physics predicts.</i> Every result shows the numbers that decided it, so you can check, and argue with, every step.</p>
+
+  <h2>What the model leaves out</h2>
+  <p>Motivation, terrain, real injuries, most technique (the brawl counts some), and the fact that a real grizzly would not agree to any of this. It's a simplified, transparent model, made for fun, learning and settling arguments with numbers. If you think a value is wrong, tell us at the address on the <a href="about.html">About</a> page, and bring a source.</p>
+</article>

@@ -1,0 +1,21 @@
+# generated at build time (the deploy workflow regenerates them)
+public/vs/
+public/rankings/
+public/about.html
+public/methodology.html
+public/privacy.html
+public/terms.html
+public/faq.html
+public/tests.html
+public/404.html
+public/sitemap.xml
+public/robots.txt
+# public/_dev/ holds dev-only pages (asset renderer, galleries); the deploy workflow deletes it before upload
+
+node_modules/
+.env
+.env.*
+*.log
+.DS_Store
+Thumbs.db
+.playwright-mcp/
