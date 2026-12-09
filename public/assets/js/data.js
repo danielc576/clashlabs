@@ -15,6 +15,9 @@
  *        stam    share of peak force still available after ~20 s of max effort, 0..1
  *        limb    what it would arm-wrestle with: hand | paw | trunk | tiny | wing | hoof | stump | flipper | none
  *        skill   fighting technique for the brawl, × how often hits land and miss (default 1; trained fighters, an estimate)
+ *        sleigh  pulls Santa's sleigh at the truck pull, on snow, instead of the usual vehicle (the reindeer)
+ *        hook    claws that catch an edge (the wall run's lip): cats and bears; hands and trunks always can
+ *        cling   sticky feet: walks straight up the wall (the ant)
  *        burst   seconds a sprinter holds top speed before it starts to tire (default 8; ambush hunters less)
  *        sharp   brawl damage × for a weapon that puts the force on a small area (P = F/A): default 1.5 for claws and teeth;
  *                set for horns and tusks, with `weapon` (its name in the explanation) and `move` (the name of its attack)
@@ -99,7 +102,7 @@ export const ROSTER = [
     look: { type: 'human', age: 'adult', build: 'big', skin: '#d9a07a', top: '#c9a15a', topStyle: 'coat', bottom: '#c9a15a', shoes: '#1a1a1a', gear: ['firehelm', 'stripes', 'tank', 'mitts'] } }),
 
   // ---------- Critters ----------
-  { id: 'ant', name: 'Ant', plural: 'Ants', cat: 'critters', mass: 0.000003, h: 0.004, len: 0.01, wid: 0.003, legs: 6, limb: 'none', armLen: 0,
+  { id: 'ant', cling: true, name: 'Ant', plural: 'Ants', cat: 'critters', mass: 0.000003, h: 0.004, len: 0.01, wid: 0.003, legs: 6, limb: 'none', armLen: 0,
     mu: 5, pull: 8, push: 4, armF: 0, lift: 20, pw: 6, spd: 0.3, team: 0.92, stam: 0.95, est: true,
     fact: 'Ants carry loads many times their weight, and groups steer heavy loads together with real coordination (Gelblum et al., 2015).',
     look: { type: 'insect', body: '#7a2a1a', leg: '#3a140c' } },
@@ -115,7 +118,7 @@ export const ROSTER = [
     mu: 0.75, pull: 1.0, push: 1.1, armF: 0, lift: 0.4, pw: 6, spd: 19, team: 0.35, stam: 0.85,
     fact: 'The fastest animal on two legs: about 70 km/h in a sprint, and around 50 km/h held for kilometres. Its forward kick is strong enough to fend off lions.',
     look: { type: 'bird', species: 'ostrich', body: '#2a2630', wing: '#2a2630', tail: '#f7f4ee', neckCol: '#f0b8a8', beak: '#f2c9a0', legs: '#f0b8a8' } },
-  { id: 'cat', name: 'House Cat', short: 'Cat', plural: 'House Cats', cat: 'critters', mass: 4.5, h: 0.32, len: 0.46, wid: 0.13, legs: 4, limb: 'paw', armLen: 0.16,
+  { id: 'cat', hook: true, name: 'House Cat', short: 'Cat', plural: 'House Cats', cat: 'critters', mass: 4.5, h: 0.32, len: 0.46, wid: 0.13, legs: 4, limb: 'paw', armLen: 0.16,
     mu: 0.9, pull: 1.1, push: 1.0, armF: 22, lift: 0.6, pw: 5, spd: 13, burst: 3, team: 0.02, stam: 0.3,
     fact: 'Cats sprint at about 48 km/h, but only in short bursts. Getting them to work together is the original "herding cats".',
     look: { type: 'quad', head: 'cat', body: '#f2a14a', belly: '#fff0d8', dark: '#c9741f', nose: '#ff8fa3', eye: '#3bbf6a', tail: 'thin', legLen: 0.36, bodyL: 1.25, bodyW: 0.2, bodyH: 0.19, headR: 0.24, neck: 0.08, neckTilt: 0.5, legR: 0.06, extras: ['stripes', 'whiskers'] } },
@@ -137,6 +140,10 @@ export const ROSTER = [
     mu: 0.9, pull: 1.6, push: 1.1, armF: 90, lift: 0.6, pw: 7, spd: 15, team: 0.75, stam: 0.9,
     fact: 'Wolves can trot tens of kilometres a day and hunt as coordinated packs. Elite stamina and teamwork.',
     look: { type: 'quad', head: 'wolf', body: '#8d96a8', belly: '#e3e6ed', dark: '#5d6578', eye: '#e0a826', ears: 'pointy', tail: 'bushy', legLen: 0.42, bodyL: 1.35, bodyW: 0.19, bodyH: 0.2, headR: 0.19, neck: 0.1, neckTilt: 0.5, legR: 0.06, extras: ['fur'] } },
+  { id: 'reindeer', sleigh: true, sharp: 1.5, weapon: 'Antlers', move: 'antler charge', name: 'Reindeer', plural: 'Reindeer', cat: 'wild', mass: 120, h: 1.5, len: 1.9, wid: 0.55, legs: 4, limb: 'hoof', armLen: 0,
+    mu: 0.75, pull: 0.9, push: 0.8, armF: 0, lift: 0.4, pw: 4, spd: 17, team: 0.8, stam: 0.85,
+    fact: 'The only deer where females grow antlers too. Reindeer have pulled sleds across the Arctic for centuries, run at about 60 km/h, and their wide hooves work like snowshoes.',
+    look: { type: 'quad', head: 'deer', body: '#8a6446', belly: '#e9dcc4', dark: '#4e3826', muzzle: '#d9c6a8', nose: '#2a1d16', tail: 'stub', legLen: 0.5, bodyL: 1.2, bodyW: 0.19, bodyH: 0.2, headR: 0.16, neck: 0.22, neckTilt: 0.75, legR: 0.055, extras: ['hooves', 'ruff', 'bells'], accent: '#d62839' } },
   { id: 'kangaroo', skill: 1.2, name: 'Boxing Kangaroo', short: 'Kangaroo', plural: 'Kangaroos', cat: 'wild', mass: 85, h: 1.6, len: 1.2, wid: 0.45, legs: 2, limb: 'paw', armLen: 0.45,
     mu: 0.7, pull: 0.9, push: 1.4, armF: 300, lift: 1.0, pw: 6, spd: 15, team: 0.3, stam: 0.85,
     fact: 'Red kangaroos hop at up to about 56 km/h, lean on their tail like a fifth leg, and really do box each other.',
@@ -149,11 +156,11 @@ export const ROSTER = [
     mu: 0.8, pull: 1.4, push: 1.3, armF: 1600, lift: 2.5, pw: 4, spd: 11, team: 0.6, stam: 0.5, est: true,
     fact: 'Silverbacks weigh 140 to 200 kg. The popular "10 times stronger than a human" claim has never been measured.',
     look: { type: 'ape', species: 'gorilla', fur: '#2e2e38', back: '#9a9eab', face: '#4a4a56' } },
-  { id: 'lion', name: 'Lion', plural: 'Lions', cat: 'wild', mass: 190, h: 1.2, len: 2.0, wid: 0.6, legs: 4, limb: 'paw', armLen: 0.75,
+  { id: 'lion', hook: true, name: 'Lion', plural: 'Lions', cat: 'wild', mass: 190, h: 1.2, len: 2.0, wid: 0.6, legs: 4, limb: 'paw', armLen: 0.75,
     mu: 0.9, pull: 1.3, push: 1.2, armF: 1200, lift: 1.2, pw: 5, spd: 22, team: 0.65, stam: 0.4,
     fact: 'The only truly social big cat. Prides hunt as a team, but lions are sprinters with little stamina.',
     look: { type: 'quad', head: 'cat', body: '#e3aa55', belly: '#f4d699', dark: '#a86b26', mane: '#9a4f18', nose: '#6b3a2a', eye: '#c98a1a', tail: 'tuft', legLen: 0.42, bodyL: 1.5, bodyW: 0.22, bodyH: 0.22, headR: 0.2, neck: 0.1, neckTilt: 0.5, legR: 0.075, earR: 0.22, extras: ['mane'] } },
-  { id: 'tiger', name: 'Bengal Tiger', short: 'Tiger', plural: 'Tigers', cat: 'wild', mass: 220, h: 1.1, len: 2.2, wid: 0.6, legs: 4, limb: 'paw', armLen: 0.8,
+  { id: 'tiger', hook: true, name: 'Bengal Tiger', short: 'Tiger', plural: 'Tigers', cat: 'wild', mass: 220, h: 1.1, len: 2.2, wid: 0.6, legs: 4, limb: 'paw', armLen: 0.8,
     mu: 0.9, pull: 1.4, push: 1.2, armF: 1350, lift: 1.3, pw: 5, spd: 18, team: 0.05, stam: 0.4,
     fact: 'The largest cat species. Bengal males average around 220 kg, and they hunt alone.',
     look: { type: 'quad', head: 'cat', body: '#f2892a', belly: '#fff3e2', dark: '#22160f', nose: '#e88a8a', eye: '#d9a520', tail: 'thin', legLen: 0.4, bodyL: 1.6, bodyW: 0.22, bodyH: 0.22, headR: 0.21, neck: 0.1, neckTilt: 0.5, legR: 0.075, earR: 0.22, extras: ['tigerstripes', 'whiskers'] } },
@@ -161,16 +168,16 @@ export const ROSTER = [
     mu: 0.95, pull: 1.1, push: 1.0, armF: 260, lift: 0.6, pw: 7, spd: 26, team: 0.3, stam: 0.2,
     fact: 'GPS collars clocked wild cheetahs at 25.9 m/s (93 km/h), accelerating at up to 13 m/s² (Wilson et al., 2013). They run out of breath within about 30 seconds.',
     look: { type: 'quad', head: 'cat', body: '#ecbd63', belly: '#fff3dc', dark: '#2a1c12', nose: '#2a1d22', eye: '#c98a1a', tail: 'thin', legLen: 0.5, bodyL: 1.35, bodyW: 0.16, bodyH: 0.17, headR: 0.17, neck: 0.1, neckTilt: 0.5, legR: 0.05, earR: 0.2, extras: ['spots', 'tears', 'whiskers'] } },
-  { id: 'grizzly', name: 'Grizzly Bear', short: 'Grizzly', plural: 'Grizzly Bears', cat: 'wild', mass: 270, h: 1.15, len: 2.0, wid: 0.9, legs: 4, limb: 'paw', armLen: 0.8,
+  { id: 'grizzly', hook: true, name: 'Grizzly Bear', short: 'Grizzly', plural: 'Grizzly Bears', cat: 'wild', mass: 270, h: 1.15, len: 2.0, wid: 0.9, legs: 4, limb: 'paw', armLen: 0.8,
     mu: 0.9, pull: 1.2, push: 1.3, armF: 1500, lift: 1.5, pw: 5, spd: 15, team: 0.1, stam: 0.6, est: true,
     fact: 'Grizzlies can run about 55 km/h and flip boulders looking for food. They are also strictly solo workers.',
     look: { type: 'quad', head: 'bear', body: '#7e5230', belly: '#a8774c', dark: '#5a3820', muzzle: '#c49a6c', tail: 'stub', legLen: 0.36, bodyL: 1.45, bodyW: 0.3, bodyH: 0.28, headR: 0.22, neck: 0.06, neckTilt: 0.35, legR: 0.1, extras: ['hump', 'fur'] } },
-  { id: 'polarbear', name: 'Polar Bear', plural: 'Polar Bears', cat: 'wild', mass: 450, h: 1.5, len: 2.4, wid: 1.0, legs: 4, limb: 'paw', armLen: 0.9,
+  { id: 'polarbear', hook: true, name: 'Polar Bear', plural: 'Polar Bears', cat: 'wild', mass: 450, h: 1.5, len: 2.4, wid: 1.0, legs: 4, limb: 'paw', armLen: 0.9,
     mu: 0.85, pull: 1.1, push: 1.2, armF: 2100, lift: 1.3, pw: 4, spd: 11, team: 0.1, stam: 0.5, est: true,
     fact: 'The largest land carnivore: males weigh 350 to 700 kg. Furry, bumpy foot pads give them grip on ice.',
     look: { type: 'quad', head: 'bear', body: '#f4f2ec', belly: '#e6e2d6', dark: '#c9c5b6', muzzle: '#f4f2ec', tail: 'stub', legLen: 0.36, bodyL: 1.55, bodyW: 0.29, bodyH: 0.27, headR: 0.2, neck: 0.14, neckTilt: 0.45, legR: 0.1, extras: ['fur'] } },
 
-  { id: 'panda', name: 'Giant Panda', short: 'Panda', plural: 'Giant Pandas', cat: 'wild', mass: 110, h: 0.95, len: 1.6, wid: 0.65, legs: 4, limb: 'paw', armLen: 0.7,
+  { id: 'panda', hook: true, name: 'Giant Panda', short: 'Panda', plural: 'Giant Pandas', cat: 'wild', mass: 110, h: 0.95, len: 1.6, wid: 0.65, legs: 4, limb: 'paw', armLen: 0.7,
     mu: 0.85, pull: 1.1, push: 1.1, armF: 750, lift: 1.0, pw: 3, spd: 8, team: 0.05, stam: 0.4, est: true,
     fact: 'Pandas eat bamboo for 10 to 16 hours a day and have one of the strongest bites of any carnivore for their size. Strictly solo animals.',
     look: { type: 'quad', head: 'bear', body: '#f6f4ee', belly: '#f6f4ee', dark: '#1d1b22', legCol: '#1d1b22', muzzle: '#f6f4ee', nose: '#1d1b22', tail: 'stub', legLen: 0.34, bodyL: 1.35, bodyW: 0.3, bodyH: 0.28, headR: 0.25, neck: 0.06, neckTilt: 0.35, legR: 0.1, extras: ['panda', 'fur'] } },
@@ -220,5 +227,6 @@ export const PRESETS = [
   { a: 'ninja', na: 1, b: 'kangaroo', nb: 1, t: 'brawl', label: 'Ninja vs boxing kangaroo' },
   { a: 'chicken', na: 500, b: 'man', nb: 1, t: 'brawl', label: '500 chickens vs a man' },
   { a: 'toddler', na: 100, b: 'grandma', nb: 10, t: 'tug', label: '100 toddlers vs 10 grandmas' },
-  { a: 'cat', na: 20, b: 'dog', nb: 1, t: 'tug', label: '20 cats vs a dog' }
+  { a: 'cat', na: 20, b: 'dog', nb: 1, t: 'tug', label: '20 cats vs a dog' },
+  { a: 'reindeer', na: 8, b: 'horse', nb: 1, t: 'truck', label: "Santa's 8 reindeer vs a draft horse", season: 'xmas' }
 ];

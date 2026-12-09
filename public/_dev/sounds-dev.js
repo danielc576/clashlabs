@@ -41,6 +41,7 @@ app.append(el('h2', { text: 'Signature and fight' }), el('div', { class: 'row' }
   btn('Knock-down', () => play('ko', { id: 'man', n: 1 })),
   btn('Impact', () => play('impact')),
   btn('Thud', () => play('thud')),
+  btn('Over the wall', () => play('top')),
   btn('Win (gorilla)', () => play('win', { id: 'gorilla', n: 1 })),
   btn('Win (man)', () => play('win', { id: 'man', n: 1 })),
   btn('Draw', () => play('draw')),

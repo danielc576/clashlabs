@@ -120,7 +120,7 @@ function vsPage(a, b) {
     tug.tpB.n && tug.tpB.n > 1 ? `It takes ${P.fmtInt(tug.tpB.n)} ${b.plural.toLowerCase()} to out-pull one ${nm(a).toLowerCase()}` : '';
   const summary = overall ? `One-on-one, the ${nm(overall)} wins ${Math.max(d.winsA, d.winsB)} of ${NT} tests.` : `One-on-one, they split the ${NT} tests ${d.winsA}–${d.winsB}.`;
   const title = `${nm(a)} vs ${nm(b)}: Who Would Win? | ClashLabs`;
-  const desc = `${nm(a)} vs ${nm(b)} in a fight, tug of war, sumo, arm wrestling, lifting, a truck pull, a head-on charge, a 100 m sprint and a giant seesaw. ${summary} ${hook ? hook + '.' : ''}`.trim().slice(0, 300);
+  const desc = `${nm(a)} vs ${nm(b)} in a fight, tug of war, sumo, arm wrestling, lifting, a truck pull, a head-on charge, a 100 m sprint, a giant seesaw and a wall run. ${summary} ${hook ? hook + '.' : ''}`.trim().slice(0, 300);
   const urlPath = `vs/${slug}/`;
   const hero = `<section class="hero">
   <p class="kicker"><a href="./">ClashLabs</a> › Matchups</p>

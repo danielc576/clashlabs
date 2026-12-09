@@ -2,9 +2,9 @@
  * ClashLabs app: fighter picker (left), 3D arena (right), bets, fights, results, sharing, Daily Clash, fighter locks.
  * DOM is built with el() and textContent only (no innerHTML), so the CSP can forbid inline scripts.
  */
-import { ROSTER, byId, CATEGORIES, PRESETS } from './data.js';
+import { ROSTER, byId, CATEGORIES, PRESETS as ALL_PRESETS } from './data.js';
 import { TESTS, testById, simulate, scorecard, tippingPoint, sideTitle, fmtCount, fmtInt, low, dqReason } from './physics.js';
-import { Stage } from './stage.js';
+import { Stage, festive } from './stage.js';
 import { webglOK } from './gl.js';
 import { thumb, prioritize } from './thumbs.js';
 import { Sound } from './audio.js';
@@ -55,11 +55,14 @@ function parseCount(v) {
 function clampN(n) { return Math.max(1, Math.min(MAX_N, Math.round(n || 1))); }
 // ------------------------------------------------------------------ locks
 // fighter locks: see CLAUDE.md
-const STARTERS = ['man', 'kid', 'ninja', 'knight', 'chicken', 'cat', 'gorilla', 'wolf', 'elephant', 'horse'];
+const STARTERS = ['man', 'kid', 'ninja', 'knight', 'chicken', 'cat', 'gorilla', 'wolf', 'reindeer', 'elephant', 'horse'];
 const UNLOCK_KEY = 'cl-unlock';
 const unlocked = new Set([...STARTERS, ...store.get(UNLOCK_KEY, []).filter((id) => byId[id])]);
 const isUnlocked = (id) => unlocked.has(id);
 const openRoster = () => ROSTER.filter((e) => isUnlocked(e.id));
+// seasonal matchups (Santa's reindeer) lead the list in their season and are hidden the rest of the year
+const SEASON = festive();
+const PRESETS = [...ALL_PRESETS.filter((p) => p.season === 'xmas' && SEASON), ...ALL_PRESETS.filter((p) => !p.season)];
 const openPresets = () => PRESETS.filter((x) => isUnlocked(x.a) && isUnlocked(x.b));
 const SEEN_KEY = 'cl-seen', seenList = store.get(SEEN_KEY, null), seen = new Set(seenList || []);
 const keyOf = (p) => [p.a, p.na, p.b, p.nb, p.t].join('|');
@@ -68,9 +71,9 @@ function initialState() {
   const q = new URLSearchParams(location.search);
   const preset = new URLSearchParams(document.body.dataset.preset || '');
   const get = (k) => q.get(k) ?? preset.get(k);
-  // first visit: men vs gorilla; later: an open matchup not seen yet
+  // first visit: men vs gorilla; later: the season's matchup if not seen yet, else an open matchup not seen yet
   const open = openPresets(), fresh = open.filter((x) => !seen.has(keyOf(x)));
-  const pool = fresh.length ? fresh : open;
+  const pool = fresh.filter((x) => x.season).slice(0, 1).concat(fresh.some((x) => x.season) ? [] : fresh.length ? fresh : open);
   const p = (!seenList && PRESETS.find((x) => x.a === 'man' && x.b === 'gorilla')) || pool[Math.floor(Math.random() * pool.length)] || PRESETS[0];
   const st = { a: p.a, na: p.na, b: p.b, nb: p.nb, t: p.t, call: null };
   if (get('a') && byId[get('a')]) { st.a = get('a'); st.na = 1; }
@@ -105,7 +108,7 @@ let stage = null;
 const hasGL = webglOK();
 if (hasGL) {
   try {
-    stage = new Stage(canvas, { quality: coarse || innerWidth < 900 ? 'low' : 'high', reduced, onEvent, onFrame });
+    stage = new Stage(canvas, { quality: coarse || innerWidth < 900 ? 'low' : 'high', reduced, onEvent, onFrame, festive: festive() });
   } catch (e) { stage = null; track('error', { where: 'webgl', msg: String(e && e.message || e).slice(0, 60) }); }
 }
 if (!stage) $('#nogl').hidden = false;
@@ -138,7 +141,7 @@ function onFrame(info) {
     if (show) tag.style.transform = `translate(${Math.round(s.pos[0])}px, ${Math.round(Math.max(s.pos[1], hudBottom + 30))}px) translate(-50%, -100%)`;
     tag.classList.toggle('show', !!show);
   }
-  const on = info.phase === 'action' && lastRes && lastRes.test !== 'charge' && lastRes.test !== 'sprint';
+  const on = info.phase === 'action' && lastRes && !['charge', 'sprint', 'wall'].includes(lastRes.test);
   meter.classList.toggle('show', !!on);
   if (on && info.meter !== lastMeter) {
     lastMeter = info.meter;
@@ -306,7 +309,7 @@ function setCount(k, n) {
 // tests dock
 const testsEl = $('#tests');
 // each test's badge colour (hue)
-const HUE = { brawl: 352, tug: 28, sumo: 8, arm: 285, lift: 205, truck: 45, charge: 18, sprint: 150, seesaw: 178 };
+const HUE = { brawl: 352, tug: 28, sumo: 8, arm: 285, lift: 205, truck: 45, charge: 18, sprint: 150, seesaw: 178, wall: 318 };
 testsEl.append(...TESTS.map((t) => {
   const b = el('button', { type: 'button', class: 'test', role: 'radio', 'data-test': t.id, title: t.blurb, onclick: () => setTest(t.id) },
     el('span', { class: 'em', 'aria-hidden': 'true' }, el('span', { text: t.emoji })), el('span', { class: 'tn', text: t.short }), el('span', { class: 'fx', text: t.formula }));
@@ -374,6 +377,7 @@ function refresh(changed) {
   say('');
   renderCorners(changed === 'both' ? null : changed); renderCounter(); renderRoster(); renderTests();
   if (stage) stage.setMatch(sideOf('A'), sideOf('B'), state.t);
+  Sound.warm({ ids: [sideOf('A').e.id, sideOf('B').e.id], test: state.t });
   syncUrl();
 }
 
@@ -709,9 +713,9 @@ function todaysMatch(day, played) {
   if (m) store.set('cl-daily-match', { day, a: m.A.e.id, na: m.A.n, b: m.B.e.id });
   return m;
 }
-const DAILY_KEY = 'cl-daily-v4'; // v4: the 9 tests with the brawl; v2/v3 still count for the streak
+const DAILY_KEY = 'cl-daily-v5'; // v5: 10 tests with the wall run; v2–v4 still count for the streak
 function dailyStreak(day) {
-  const all = { ...store.get('cl-daily-v2', {}), ...store.get('cl-daily-v3', {}), ...store.get(DAILY_KEY, {}) };
+  const all = { ...store.get('cl-daily-v2', {}), ...store.get('cl-daily-v3', {}), ...store.get('cl-daily-v4', {}), ...store.get(DAILY_KEY, {}) };
   let s = 0;
   while (all[day - s]) s++;
   return s;

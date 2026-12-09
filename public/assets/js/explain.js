@@ -3,7 +3,7 @@
  * model), commentary, tipping-point sentences and worked formulas. Split from physics.js so the first visit
  * stays small: the app imports it when the first fight starts. scripts/build.mjs uses it for the static pages.
  */
-import { G, RING_R, RING_HALF, CHARGE_GAP, SPRINT, SEE_ARM, BRAWL_T, testById, footprint, gripLimited, LIMB_GRIP, dqReason, armDQ, resolve, fmtInt, low, brawlMoves, toughness, sharpness, armour, runUp } from './physics.js';
+import { G, RING_R, RING_HALF, CHARGE_GAP, SPRINT, SEE_ARM, BRAWL_T, testById, footprint, gripLimited, LIMB_GRIP, dqReason, armDQ, resolve, fmtInt, low, brawlMoves, toughness, sharpness, armour, runUp, wallClimb, WALL_H, WALL_RUN, WALL_KEEP } from './physics.js';
 
 function sig(v, d = 2) {
   if (v === 0) return '0';
@@ -58,6 +58,7 @@ export function worked(testId, e) {
     case 'charge': { const v = runUp(e, CHARGE_GAP * 0.5); return `p = ${k} × ${sig(v, 2)} m/s = ${fmtMom(m * v)}`; }
     case 'sprint': { const t = resolve('sprint', { e, n: 1 }, { e, n: 1 }).A.time; return `top speed ${sig(e.spd, 3)} m/s (${kmh(e.spd)}), so 100 m takes ${fmtSec(t || SPRINT / e.spd)}`; }
     case 'seesaw': { const d = Math.max(SEE_ARM * 0.5, SEE_ARM - Math.max(e.len, e.h * 0.25) / 2); return `τ = ${k} × 9.81 m/s² × ${sig(d, 2)} m = ${fmtTorque(m * G * d)}`; }
+    case 'wall': { const m = wallClimb(e); return m.cling ? `sticky feet: it walks straight up the ${WALL_H} m wall at ${sig(e.spd, 2)} m/s` : `${sig(m.v0, 2)} m/s after ${WALL_RUN} m: ${Math.round(WALL_KEEP * 100)}% × v²/2g = ${fmtM(m.coast)}, plus ${fmtM(m.drive)} driven up the curve, puts its feet at ${fmtM(m.feet)}`; }
     case 'brawl': { const b = brawlMoves(e, e).moves.find((x) => x.id !== 'throw'); return `its ${b.name}: E = ${fmtForce(b.F)} × ${sig(b.d, 2)} m = ${fmtJ(b.F * b.d)}, and it goes down after about ${fmtJ(toughness(e))} of hits`; }
   }
   return '';
@@ -101,7 +102,7 @@ const QUIPS = {
   gladiator: 'The gladiators salute the crowd mid-effort.',
   firefighter: 'The firefighters train for exactly this.',
   dog: 'The dogs think this is a game. They love games.',
-  kangaroo: 'The kangaroo is bouncing on the spot.',
+  kangaroo: 'The kangaroo has its boxing face on.',
   horse: 'The horse is calm. Suspiciously calm.',
   bull: 'The bull lowers its head. Here it comes.',
   rhino: 'The rhino did not ask to be here.',
@@ -114,7 +115,7 @@ export function commentary(res) {
   const w = res.winner === 'A' ? A : res.winner === 'B' ? B : null;
   const l = res.winner === 'A' ? B : res.winner === 'B' ? A : null;
   const quip = QUIPS[A.e.id] && A.n > 1 ? QUIPS[A.e.id] : QUIPS[B.e.id] && B.n > 1 ? QUIPS[B.e.id] : QUIPS[A.e.id] || QUIPS[B.e.id] || '';
-  const start = { tug: 'Grab the rope... PULL!', sumo: 'Hakkeyoi! Charge!', arm: 'Ready... GO!', lift: 'Both sides, lift!', truck: 'Harnesses on... HAUL!', charge: 'Ready... CHARGE!', sprint: 'On your marks... GO!', seesaw: 'Everybody on... let go!', brawl: 'Gloves up... FIGHT!' }[res.test];
+  const start = { tug: 'Grab the rope... PULL!', sumo: 'Hakkeyoi! Charge!', arm: 'Ready... GO!', lift: 'Both sides, lift!', truck: 'Harnesses on... HAUL!', charge: 'Ready... CHARGE!', sprint: 'On your marks... GO!', seesaw: 'Everybody on... let go!', brawl: 'Gloves up... FIGHT!', wall: 'On your marks... RUN!' }[res.test];
   let mid;
   if (res.dq) mid = 'The referee is checking the rulebook...';
   else if (res.winner === 'draw') mid = 'Neither side gives an inch!';
@@ -262,9 +263,10 @@ export function explain(res) {
     case 'truck': {
       const v = r.vehicle;
       const res1 = (s, m) => (m.time !== null ? `20 m in ${m.time.toFixed(1)} s` : m.dist > 0.05 ? `${m.dist.toFixed(1)} m` : "can't budge it");
-      if (W) verdict = `${who(W, true)} ${verb(W, 'drag')} a ${v.name} (${fmtMass(v.mass)}) ${wM.time !== null ? `20 m in ${wM.time.toFixed(1)} s` : `${wM.dist.toFixed(1)} m`}, and ${who(L)} ${lM.time !== null ? `${L.n === 1 ? 'takes' : 'take'} ${lM.time.toFixed(1)} s` : lM.dist > 0.05 ? `${L.n === 1 ? 'manages' : 'manage'} ${lM.dist.toFixed(1)} m` : `${L.n === 1 ? "can't" : "can't"} even get it rolling`}.`;
-      else verdict = `Neither side can get the ${v.name} moving. The ${v.name} wins.`;
-      why.push(`Both sides were hitched to a ${v.name} (${fmtMass(v.mass)}), the biggest vehicle the stronger side could move. Just getting it rolling takes ${fmtForce(r.stuck)}.`);
+      if (W) verdict = `${who(W, true)} ${verb(W, 'drag')} ${v.snow ? v.name : `a ${v.name}`} (${fmtMass(v.mass)}) ${wM.time !== null ? `20 m in ${wM.time.toFixed(1)} s` : `${wM.dist.toFixed(1)} m`}, and ${who(L)} ${lM.time !== null ? `${L.n === 1 ? 'takes' : 'take'} ${lM.time.toFixed(1)} s` : lM.dist > 0.05 ? `${L.n === 1 ? 'manages' : 'manage'} ${lM.dist.toFixed(1)} m` : `${L.n === 1 ? "can't" : "can't"} even get it rolling`}.`;
+      else verdict = v.snow ? `Neither side can get ${v.name} moving. The sleigh wins.` : `Neither side can get the ${v.name} moving. The ${v.name} wins.`;
+      if (v.snow) why.push(`A reindeer was pulling, so both sides were hitched to ${v.name}: about ${fmtMass(v.mass)} with Santa and a sack of presents (our estimate), sliding on snow with friction ${v.crr}. Just getting it moving takes ${fmtForce(r.stuck)}.`);
+      else why.push(`Both sides were hitched to a ${v.name} (${fmtMass(v.mass)}), the biggest vehicle the stronger side could move. Just getting it rolling takes ${fmtForce(r.stuck)}.`);
       [[A, r.A], [B, r.B]].forEach(([s, m]) => {
         why.push(`${who(s, true)}: ${fmtForce(m.force)} of pull and ${fmtW(m.power)} of power → ${res1(s, m)}.`);
       });
@@ -298,6 +300,26 @@ export function explain(res) {
       if (W && wM.mass < lM.mass) why.push(`The lighter side won (${fmtMass(wM.mass)} vs ${fmtMass(lM.mass)}) by sitting further out: ${sig(wM.d, 2)} m vs ${sig(lM.d, 2)} m. That's leverage.`);
       if ([A, B].some((s) => s.n > 1)) why.push("Gravity doesn't care about teamwork: every kilogram counts at 100%, with no Ringelmann tax.");
       stats.push(['Torque', fmtTorque(r.A.torque), fmtTorque(r.B.torque)], ['Weight on board', fmtMass(r.A.mass), fmtMass(r.B.mass)], ['Lever arm', sig(r.A.d, 2) + ' m', sig(r.B.d, 2) + ' m']);
+      break;
+    }
+    case 'wall': {
+      const NO = { hoof: "hooves can't hook an edge", wing: "wings can't hold on", stump: "its feet can't grip anything", tiny: 'its arms are far too short to reach', flipper: "flippers can't grip", paw: "its claws don't hook an edge the way a cat's do", none: 'it has nothing to hold on with' };
+      const fail = (s, m) => m.why === 'short' ? `${who(s)}${s.n === 1 ? "'s" : "'"} reach tops out at ${fmtM(m.hands)}, ${fmtM(WALL_H - m.hands)} short of the lip`
+        : m.why === 'nogrip' ? `${who(s)} ${s.n === 1 ? 'gets' : 'get'} within reach of the lip, but ${NO[s.e.limb] || NO.none}`
+        : `hanging from the lip takes ${fmtForce(0.25 * s.e.mass * G)} per ${s.e.limb === 'trunk' ? 'grip' : 'arm'}, and ${who(s)} ${s.n === 1 ? 'has' : 'have'} ${fmtForce(s.e.armF)}`;
+      if (W && wM.made && lM.made) verdict = `Both get over the ${WALL_H} m wall, and ${who(W)} ${W.n === 1 ? 'is' : 'are'} quicker: ${fmtSec(wM.time)} vs ${fmtSec(lM.time)}.`;
+      else if (W && wM.made) verdict = `${who(W, true)} ${verb(W, 'get')} over the ${WALL_H} m wall${wM.cling ? ' on sticky feet' : ''} and ${who(L)} ${L.n === 1 ? "doesn't" : "don't"}: ${fail(L, lM)}.`;
+      else if (W) verdict = `Nobody gets over the ${WALL_H} m wall, but ${who(W)} ${verb(W, 'run')} higher: feet at ${fmtM(wM.feet)} vs ${fmtM(lM.feet)}.`;
+      else verdict = r.A.made ? `A dead heat: both over the wall in ${fmtSec(r.A.time)}.` : `Both get their feet to ${fmtM(r.A.feet)} and slide back down.`;
+      [[A, r.A], [B, r.B]].forEach(([s, m]) => {
+        if (m.cling) { why.push(`${who(s, true)}: sticky pads hold on at any angle, so ${s.n === 1 ? 'it walks' : 'they walk'} straight up at ${sig(s.e.spd, 2)} m/s and ${s.n === 1 ? 'is' : 'are'} over in ${fmtSec(m.time)}.`); return; }
+        why.push(`${who(s, true)}: ${kmh(m.v0)} after the ${WALL_RUN} m run-up. v²/2g turns that into ${fmtM(m.coast)} of height (keeping ${Math.round(WALL_KEEP * 100)}% of the energy), plus ${fmtM(m.drive)} driven up the curve while it's shallower than ${s.n === 1 ? 'its' : 'their'} grip allows (tan θ = ${sig(s.e.mu, 2)}): feet at ${fmtM(m.feet)}.`);
+        if (m.made) why.push(`${s.e.limb === 'trunk' ? 'The trunk' : s.e.limb === 'hand' ? 'Hands' : 'Claws'} reach ${fmtM(m.feet + m.reach)} and catch the lip; over in ${fmtSec(m.time)}.`);
+        else why.push(fail(s, m)[0].toUpperCase() + fail(s, m).slice(1) + '.');
+      });
+      if (A.e !== B.e && Math.max(A.e.mass, B.e.mass) / Math.min(A.e.mass, B.e.mass) > 2.5 && Math.abs(r.A.v0 - r.B.v0) < 1.5) why.push(`Mass cancels out: h = v²/2g, so at similar speeds the ${fmtMass(Math.max(A.e.mass, B.e.mass))} body and the ${fmtMass(Math.min(A.e.mass, B.e.mass))} one get the same height from their run-up.`);
+      const over = (m) => (m.made ? fmtSec(m.time) : 'No');
+      stats.push(['Run-up speed', kmh(r.A.v0), kmh(r.B.v0)], ['Feet reach', fmtM(r.A.feet), fmtM(r.B.feet)], ['Over the wall', over(r.A), over(r.B)]);
       break;
     }
     case 'charge': {

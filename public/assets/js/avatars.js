@@ -1,7 +1,7 @@
 /*
  * Avatars: every ClashLabs fighter as a rigged vinyl-toy figure, built from code (no model files).
  *
- *   const av = makeAvatar(entity, { seed, tint })
+ *   const av = makeAvatar(entity, { seed, tint, hat })   // hat: a Santa hat, in the festive season
  *   av.root      Node the stage moves (position, yaw, falls). Origin = between the feet, facing +Z.
  *   av.pose({ mode, t, k, face, phase })   modes: idle ready pull push run lift arm win lose cheer scared
  *   av.anchor(name) -> Node   'grab' (where a rope is held), 'top' (where a platform rests), 'head'
@@ -88,6 +88,7 @@ function setFace(f, face, t, seed) {
     if (face === 'grit') sy = Math.min(sy, 0.7);
     if (face === 'dizzy') { const a = t * 9 + e.s; px = Math.cos(a) * 0.35; py = Math.sin(a) * 0.35; ps = 0.8; }
     if (face === 'sleepy') sy = Math.min(sy, 0.45);
+    if (face === 'sad') { sy = Math.min(sy, 0.6); py = -0.3; }
     e.g.s[1] = sy;
     e.pupil.p[0] = px * e.sz; e.pupil.p[1] = py * e.sz;
     e.pupil.s[0] = e.sz * 0.62 * ps; e.pupil.s[1] = e.sz * 0.7 * ps;
@@ -96,6 +97,7 @@ function setFace(f, face, t, seed) {
     let rz = 0, dy = 0;
     if (face === 'grit') { rz = -0.45 * b.s; dy = -0.05; }
     if (face === 'scared') { rz = 0.4 * b.s; dy = 0.06; }
+    if (face === 'sad') { rz = 0.32 * b.s; dy = 0.02; }
     if (face === 'happy') dy = 0.05;
     b.b.r[2] = rz; b.b.p[1] = b.base[1] + dy * f.r;
   }
@@ -105,6 +107,7 @@ function setFace(f, face, t, seed) {
     if (face === 'happy') { sx = 0.26; sy = 0.16; }
     if (face === 'grit') { sx = 0.28; sy = 0.075; col = TEETH; }
     if (face === 'scared') { sx = 0.12; sy = 0.15; }
+    if (face === 'sad') { sx = 0.13; sy = 0.045; }
     if (face === 'dizzy') { sx = 0.16; sy = 0.05 + Math.abs(Math.sin(t * 6)) * 0.04; }
     m.s[0] = r * sx; m.s[1] = r * sy; m.color = col;
   }
@@ -331,6 +334,7 @@ function quad(e, L) {
     }
   }
   if (ex.has('panda')) torso.add(P(SPH, dark, MAT.cloth, 0, 0.0, bl * 0.12, bwid * 1.04, bh * 1.04, bl * 0.16));
+  if (ex.has('ruff')) torso.add(P(SPH, belly, MAT.cloth, 0, -bh * 0.12, bl * 0.4, bwid * 0.66, bh * 0.58, bl * 0.12));
   if (ex.has('saddle')) torso.add(P(SOFT, lin(L.accent || '#c0392b'), MAT.cloth, 0, bh * 0.85, 0, bwid * 1.05, bh * 0.25, bl * 0.18));
   // legs
   const legs = [];
@@ -366,7 +370,7 @@ function quad(e, L) {
   const H = headHolder;
   const hr = headR;
   let face, grab = J(0, -hr * 0.3, hr * 1.2), snoutZ = hr * 0.9, grabAdded = false;
-  const headShape = { cat: [1, 0.92, 0.95], dog: [0.92, 0.9, 1.0], wolf: [0.9, 0.86, 1.05], bear: [1.05, 0.95, 1.0], horse: [0.68, 0.75, 1.0], bull: [1.05, 0.9, 1.0], elephant: [1.0, 1.05, 1.0], hippo: [1.1, 0.85, 1.0], rhino: [0.85, 0.8, 1.05], croc: [0.8, 0.5, 1.1], capy: [0.85, 0.85, 1.05], badger: [0.85, 0.75, 1.0] }[kind] || [1, 1, 1];
+  const headShape = { cat: [1, 0.92, 0.95], dog: [0.92, 0.9, 1.0], wolf: [0.9, 0.86, 1.05], bear: [1.05, 0.95, 1.0], horse: [0.68, 0.75, 1.0], deer: [0.72, 0.78, 1.0], bull: [1.05, 0.9, 1.0], elephant: [1.0, 1.05, 1.0], hippo: [1.1, 0.85, 1.0], rhino: [0.85, 0.8, 1.05], croc: [0.8, 0.5, 1.1], capy: [0.85, 0.85, 1.05], badger: [0.85, 0.75, 1.0] }[kind] || [1, 1, 1];
   H.add(P(SPH, body, torsoMat, 0, 0, 0, hr * headShape[0], hr * headShape[1], hr * headShape[2]));
   const muzzleCol = L.muzzle ? lin(L.muzzle) : belly;
   switch (kind) {
@@ -398,7 +402,6 @@ function quad(e, L) {
       }
       face = makeFace(H, { r: hr, y: 0.2, sp: 0.38, size: L.ears === 'big' ? 0.32 : 0.24, skin: body, noMouth: true, brow: dark, eye: lin(L.eye || '#3a2418') });
       grab = J(0, -hr * 0.4, snoutZ * 0.95);
-      if (ex.has('collar')) neck.add(P(RING, lin(L.accent || '#e63946'), MAT.vinyl, 0, neckLen * 0.6, 0, bwid * 0.56, bwid * 0.6, bwid * 0.56));
       break;
     }
     case 'bear': {
@@ -420,6 +423,29 @@ function quad(e, L) {
       if (L.mane) { const mane = lin(L.mane); for (let i = 0; i < 5; i++) neck.add(P(SPH, mane, MAT.cloth, 0, neckLen * (0.1 + i * 0.22), -bwid * 0.42, bwid * 0.16, neckLen * 0.18, bwid * 0.22)); H.add(P(SPH, mane, MAT.cloth, 0, hr * 0.78, hr * 0.25, hr * 0.2, hr * 0.2, hr * 0.32)); }
       face = makeFace(H, { r: hr * 0.72, y: 0.32, sp: 0.62, size: 0.24, wrap: 2.2, skin: body, noMouth: true, brow: dark });
       grab = J(0, -hr * 0.85, hr * 1.35);
+      break;
+    }
+    case 'deer': {
+      // a short snout, ears out to the sides, branching antlers
+      const snout = J(0, -hr * 0.32, hr * 0.5);
+      snout.r[0] = 0.4;
+      snout.add(P(SPH, body, torsoMat, 0, 0, hr * 0.3, hr * 0.5, hr * 0.5, hr * 0.75));
+      snout.add(P(SPH, muzzleCol, MAT.vinyl, 0, -hr * 0.05, hr * 0.92, hr * 0.44, hr * 0.42, hr * 0.3));
+      snout.add(P(SPH, nose, MAT.eye, 0, hr * 0.12, hr * 1.12, hr * 0.17, hr * 0.12, hr * 0.1));
+      H.add(snout);
+      for (const s of [-1, 1]) { const ear = J(s * hr * 0.55, hr * 0.3, -hr * 0.15); ear.r[2] = -s * 1.15; ear.add(P(CONE, body, MAT.vinyl, 0, hr * 0.2, 0, hr * 0.16, hr * 0.45, hr * 0.1)); H.add(ear); }
+      const ant = lin(L.antler || '#dcc7a0'), len = hr * 1.25, rad = hr * 0.07;
+      const seg = (parent, x, y, z, rx, rz, l, r) => { const j = J(x, y, z); j.r[0] = rx; j.r[2] = rz; j.add(P(CYL, ant, MAT.vinyl, 0, l / 2, 0, r, l, r)); parent.add(j); return j; };
+      for (const s of [-1, 1]) {
+        const beam = seg(H, s * hr * 0.3, hr * 0.68, -hr * 0.12, -0.45, -s * 0.5, len, rad);
+        const top = seg(beam, 0, len * 0.98, 0, 0.75, -s * 0.15, len * 0.75, rad * 0.85);
+        seg(beam, 0, len * 0.15, 0, 1.45, 0, len * 0.45, rad * 0.8); // brow tine, forward over the face
+        seg(beam, 0, len * 0.6, 0, 1.05, s * 0.2, len * 0.42, rad * 0.75);
+        seg(top, 0, len * 0.4, 0, 0.9, -s * 0.35, len * 0.32, rad * 0.7);
+        seg(top, 0, len * 0.72, 0, -0.6, s * 0.3, len * 0.3, rad * 0.65);
+      }
+      face = makeFace(H, { r: hr * 0.8, y: 0.3, sp: 0.55, size: 0.26, wrap: 2, skin: body, noMouth: true, brow: dark });
+      grab = J(0, -hr * 0.75, hr * 1.2);
       break;
     }
     case 'bull': {
@@ -501,6 +527,9 @@ function quad(e, L) {
     }
   }
   if (!grabAdded) H.add(grab);
+  if (ex.has('collar') || ex.has('bells')) neck.add(P(RING, lin(L.accent || '#e63946'), MAT.vinyl, 0, neckLen * 0.6, 0, bwid * 0.56, bwid * 0.6, bwid * 0.56));
+  // sleigh bells on the collar
+  if (ex.has('bells')) for (const a of [-0.9, -0.3, 0.3, 0.9]) neck.add(P(SPH, GOLDC, MAT.metal, Math.sin(a) * bwid * 0.62, neckLen * 0.6 - bwid * 0.06, Math.cos(a) * bwid * 0.62, bwid * 0.13));
   // tail
   const tail = [];
   if (L.tail && L.tail !== 'none') {
@@ -518,7 +547,7 @@ function quad(e, L) {
     }
     if (L.tail === 'tuft') parent.add(P(SPH, shade(dark, 0.8), MAT.cloth, 0, 0, -len * 1.05, r * 2.4));
   }
-  return { kind: 'quad', sub: kind, root, body: bodyN, torso, legs, neck, head, H, face, grab, top: J(0, bh * 1.0, 0), tail, trunk: L._trunk || null, geom: { by, bh, bl, legLen, neckTilt: L.neckTilt ?? 0.6 }, mainCol: body, attachTop: torso };
+  return { kind: 'quad', sub: kind, root, body: bodyN, torso, legs, neck, head, H, face, grab, top: J(0, bh * 1.0, 0), tail, trunk: L._trunk || null, hh: headHolder, geom: { by, bh, bl, legLen, neckTilt: L.neckTilt ?? 0.6 }, mainCol: body, attachTop: torso };
 }
 
 // ------------------------------------------------------------------ apes (gorilla, chimp)
@@ -778,10 +807,32 @@ function ant(e, L) {
 const BUILDERS = { human, quad, ape, bird, penguin: bird, roo, rex, insect: ant };
 
 // ------------------------------------------------------------------ public
+const HAT_RED = lin('#d62839');
+/** A Santa hat (the festive season): sits on the biggest cap of the head, so it follows every pose; the tip flops back. */
+function santaHat(head) {
+  if (!head || !head.children) return;
+  const vol = (c) => c.s[0] * c.s[1] * c.s[2];
+  let main = null;
+  for (const c of head.children) if (c.geo && (!main || vol(c) > vol(main))) main = c;
+  if (!main) return;
+  const r = Math.max(main.s[0], main.s[2]);
+  let top = main.p[1] + main.s[1];
+  for (const c of head.children) if (c.geo && Math.abs(c.p[0]) < r * 0.5 && c.s[0] > r * 0.6) top = Math.max(top, c.p[1] + c.s[1]);
+  const hat = J(main.p[0], top - r * 0.24, main.p[2] - r * 0.05);
+  hat.r[0] = -0.28;
+  hat.add(P(CONE, HAT_RED, MAT.cloth, 0, r * 0.6, 0, r * 0.84, r * 1.2, r * 0.84), P(SPH, WHITE, MAT.cloth, 0, 0, 0, r * 0.99, r * 0.27, r * 0.99));
+  const tip = J(0, r * 0.88, 0);
+  tip.r[0] = -1.15;
+  tip.add(P(CONE, HAT_RED, MAT.cloth, 0, r * 0.3, 0, r * 0.24, r * 0.6, r * 0.24), P(SPH, WHITE, MAT.cloth, 0, r * 0.62, 0, r * 0.2));
+  hat.add(tip);
+  head.add(hat);
+}
+
 export function makeAvatar(e, opts = {}) {
   const L = { ...e.look };
   const build = BUILDERS[L.type] || human;
   const av = build(e, L);
+  const headNode = av.kind === 'quad' ? av.H : av.head; // (a quad's head geometry hangs off its head holder, H, before H becomes the height)
   av.e = e;
   av.seed = opts.seed ?? 0;
   av.H = displayHeight(e);
@@ -797,6 +848,7 @@ export function makeAvatar(e, opts = {}) {
   // shadow blob
   av.pose = (st) => pose(av, st);
   av.anchor = (name) => (name === 'grab' ? av.grab : name === 'head' ? av.head : av.top);
+  if (opts.hat) santaHat(headNode);
   av.pose({ mode: 'idle', t: 0 });
   return av;
 }
@@ -807,7 +859,7 @@ function setR(n, x = 0, y = 0, z = 0) { n.r[0] = x; n.r[1] = y; n.r[2] = z; }
 function pose(av, st) {
   const t = st.t || 0, k = st.k ?? 1, mode = st.mode || 'idle';
   const ph = (st.phase || 0) + av.seed * 1.37;
-  const face = st.face || (mode === 'win' ? 'happy' : mode === 'lose' ? 'dizzy' : mode === 'pull' || mode === 'push' || mode === 'lift' || mode === 'arm' ? 'grit' : mode === 'scared' ? 'scared' : 'normal');
+  const face = st.face || (mode === 'win' ? 'happy' : mode === 'lose' ? 'dizzy' : mode === 'sad' ? 'sad' : mode === 'pull' || mode === 'push' || mode === 'lift' || mode === 'arm' ? 'grit' : mode === 'scared' ? 'scared' : 'normal');
   const fn = { human: poseBiped, ape: poseApe, roo: poseBiped, quad: poseQuad, bird: poseBird, rex: poseRex, ant: poseAnt }[av.kind];
   fn(av, mode, t, k, ph, st);
   setFace(av.face, face, t, av.seed);
@@ -913,6 +965,16 @@ function poseBiped(av, mode, t, k, ph, st) {
       leg(0, 0, 0); leg(1, 0, 0);
       break;
     }
+    case 'sad': {
+      // beaten: shoulders slumped, head hanging and shaking "no", the arm that lost hanging limp, the other hand rubbing it
+      av.spine.r[0] = 0.3;
+      setR(av.head, 0.5, Math.sin(t * 2.6 + ph) * 0.32, 0);
+      arm(1, 0.12, 0.1, -0.2);
+      arm(0, -0.5, -0.55, -1.55 + Math.sin(t * 8 + ph) * 0.14);
+      leg(0, 0, 0.05); leg(1, 0, 0.05);
+      if (av.kind === 'roo') { arm(1, -0.2, 0.1, -0.5); arm(0, -0.5, -0.4, -1.4 + Math.sin(t * 8 + ph) * 0.14); }
+      break;
+    }
     case 'lose': {
       const fl = Math.sin(t * 10 + ph);
       arm(0, -2.0 + fl * 0.5, 0.9, -0.3); arm(1, -2.0 - fl * 0.5, 0.9, -0.3);
@@ -959,10 +1021,72 @@ function poseApe(av, mode, t, k, ph, st) {
     case 'lift': { const kk = ease(clamp(k, 0, 1)); av.spine.r[0] = 0.15; arm(0, -2.9, 0.3, -0.5 * (1 - kk)); arm(1, -2.9, 0.3, -0.5 * (1 - kk)); leg(0, -0.6 * (1 - kk), 1.0 * (1 - kk)); leg(1, -0.6 * (1 - kk), 1.0 * (1 - kk)); setR(av.head, -0.3, 0, 0); break; }
     case 'arm': av.spine.r[0] = 0.6 + shake; arm(0, -1.2, 0.3, -1.2); arm(1, -1.3, -0.1, -1.1); leg(0, -0.5, 0.6); leg(1, -0.5, 0.6); setR(av.head, -0.5, 0, 0); break;
     case 'win': { const b = Math.sin(t * 9 + ph); av.spine.r[0] = -0.05; arm(0, -2.2 + b * 0.5, 0.35, -1.6); arm(1, -2.2 - b * 0.5, 0.35, -1.6); av.body.p[1] = Math.abs(Math.sin(t * 4.5)) * 0.05; leg(0, -0.3, 0.4); leg(1, -0.3, 0.4); setR(av.head, -0.3, 0, 0); break; }
+    case 'sad': {
+      av.spine.r[0] = 0.95; setR(av.head, -0.35, Math.sin(t * 2.6 + ph) * 0.32, 0);
+      arm(1, -0.3, 0.08, -0.15); arm(0, -0.75, -0.5, -1.4 + Math.sin(t * 8 + ph) * 0.14);
+      leg(0, -0.5, 0.6); leg(1, -0.5, 0.6);
+      break;
+    }
     case 'lose': { const fl = Math.sin(t * 10 + ph); arm(0, -2 + fl * 0.5, 0.8, -0.3); arm(1, -2 - fl * 0.5, 0.8, -0.3); leg(0, -0.6, 0.3); leg(1, -0.6, 0.3); break; }
     default: arm(0, -0.5, 0.1, 0); arm(1, -0.5, 0.1, 0); leg(0, 0, 0); leg(1, 0, 0);
   }
   av.grab.p[0] = 0; av.grab.p[1] = 0.5; av.grab.p[2] = 0.3;
+}
+
+// 2D kinematics in a quad's side plane (y up, z forward): every joint in the chain only turns about x.
+const rot2 = (a, y, z) => [y * Math.cos(a) - z * Math.sin(a), y * Math.sin(a) + z * Math.cos(a)];
+const into = (n, pt) => { const q = rot2(-n.r[0], pt[0] - n.p[1], pt[1] - n.p[2]); return q; }; // parent frame -> n's frame
+const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+const outof = (n, pt) => { const q = rot2(n.r[0], pt[0], pt[1]); return [q[0] + n.p[1], q[1] + n.p[2]]; }; // n's frame -> parent frame
+const SIT = -0.95; // torso pitch of a quad sitting up to paw-wrestle (front up)
+/** Two-bone IK: a paw to tgt (body units). bend 1: the joint drops below the line (a front leg reaching); -1: it points forward (a folded back leg). */
+function reachLeg(av, l, tgt, bend = 1) {
+  const q = into(av.torso, tgt), dy = q[0] - l.hip.p[1], dz = q[1] - l.hip.p[2];
+  const l1 = -l.kn.p[1], l2 = -l.foot.p[1];
+  const d = clamp(Math.hypot(dy, dz), Math.abs(l1 - l2) + 1e-4, (l1 + l2) * 0.999);
+  const phi = Math.atan2(-dz, -dy);
+  const al = Math.acos(clamp((l1 * l1 + d * d - l2 * l2) / (2 * l1 * d), -1, 1));
+  const be = Math.acos(clamp((l1 * l1 + l2 * l2 - d * d) / (2 * l1 * l2), -1, 1));
+  setR(l.hip, phi + bend * al, 0, 0); setR(l.kn, -bend * (Math.PI - be), 0, 0);
+}
+/** Sit a quad up on its rump (rear end on the floor), back paws folded under it. */
+function sitUp(av, a) {
+  const g = av.geom, l = av.legs[2];
+  av.torso.r[0] = a;
+  av.torso.p[1] = Math.hypot(g.bh * Math.cos(a), (g.bl / 2) * Math.sin(a)) * 0.92;
+  for (const b of av.legs) if (b.f < 0) { const h = outof(av.torso, [b.hip.p[1], b.hip.p[2]]); reachLeg(av, b, [0.02, h[1] + (-l.kn.p[1] - l.foot.p[1]) * 0.35], -1); }
+}
+/** Where a sitting quad's shoulder (near front leg) and face are, in body units, and its front leg's length: the stage places it with this. */
+export function armStance(av) {
+  if (av.kind !== 'quad') return null;
+  pose(av, { mode: 'arm', t: 0 });
+  const l = av.legs[0], sh = outof(av.torso, [l.hip.p[1], l.hip.p[2]]);
+  let f = av.trunk ? [av.trunk[0].p[1], av.trunk[0].p[2]] : [av.grab.p[1], av.grab.p[2]];
+  const cap = av.hh.children.find((c) => c.geo), hr = cap ? cap.s[1] : 0.2;
+  let top = [hr * 1.8, 0];
+  for (const n of [av.hh, av.head, av.neck, av.torso]) { f = outof(n, f); top = outof(n, top); }
+  // standing again (idle, outro), the face sits further forward: how far it has to step back
+  pose(av, { mode: 'idle', t: 0 });
+  let g = [av.grab.p[1], av.grab.p[2]];
+  for (const n of [av.hh, av.head, av.neck, av.torso]) g = outof(n, g);
+  return { sy: sh[0], sz: sh[1], fy: f[0], fz: f[1], top: Math.max(top[0], av.geom.by + av.geom.bh), leg: -l.kn.p[1] - l.foot.p[1], trunk: !!av.trunk, back: av.trunk ? 0 : Math.max(0, g[1] - f[1]) + 0.1 };
+}
+/** The elephant wrestles with its trunk: CCD over the segments, tip (the grab point) to tgt. */
+function reachTrunk(av, tgt) {
+  let q = into(av.torso, tgt);
+  for (const n of [av.neck, av.head, av.hh]) q = into(n, q);
+  const segs = av.trunk, tip = [av.grab.p[1], av.grab.p[2]];
+  const frames = () => {
+    const out = []; let p = [0, 0], a = 0;
+    for (const s of segs) { const o = rot2(a, s.p[1], s.p[2]); p = [p[0] + o[0], p[1] + o[1]]; a += s.r[0]; out.push({ p, a }); }
+    const last = out[out.length - 1], o = rot2(last.a, tip[0], tip[1]);
+    return { out, end: [last.p[0] + o[0], last.p[1] + o[1]] };
+  };
+  for (let it = 0; it < 8; it++) for (let i = segs.length - 1; i >= 0; i--) {
+    const { out, end } = frames(), j = out[i].p;
+    const da = wrap(Math.atan2(q[1] - j[1], q[0] - j[0]) - Math.atan2(end[1] - j[1], end[0] - j[0]));
+    segs[i].r[0] = clamp(segs[i].r[0] + da, -1.4, 1.4); segs[i].r[1] = 0;
+  }
 }
 
 function poseQuad(av, mode, t, k, ph, st) {
@@ -1015,9 +1139,19 @@ function poseQuad(av, mode, t, k, ph, st) {
       break;
     }
     case 'arm': {
-      av.torso.r[0] = -0.75; av.torso.p[1] = g.by * 1.0;
-      for (const l of Lg) leg(l, l.f > 0 ? -0.9 : 0.6, l.f > 0 ? -0.6 : -0.6);
-      setR(av.head, 0.5 + shake, 0, 0);
+      // paw wrestling: sitting up like sparring cats and bears, one front paw on the opponent's (st.reach), the other on the table (st.rest);
+      // the elephant stands and wrestles with its trunk. Targets are [up, forward] in body units.
+      if (av.trunk) {
+        av.torso.p[1] = g.by * 0.94; av.torso.r[0] = -0.06 + shake * 0.5;
+        for (const l of Lg) leg(l, l.f > 0 ? -0.15 : 0.25, l.f > 0 ? 0.25 : -0.4);
+        setR(av.head, 0.2 + shake, 0, 0);
+      } else {
+        sitUp(av, SIT + shake * 0.5);
+        setR(av.head, -SIT * 0.85 + 0.2 + shake, 0, 0);
+        for (const l of Lg) if (l.f > 0) leg(l, -0.9, 0.6);
+        if (st.reach) reachLeg(av, Lg[st.paw || 0], st.reach);
+        if (st.rest) reachLeg(av, Lg[1 - (st.paw || 0)], st.rest);
+      }
       break;
     }
     case 'win': {
@@ -1026,6 +1160,14 @@ function poseQuad(av, mode, t, k, ph, st) {
       for (const l of Lg) leg(l, (l.f > 0 ? -0.3 : 0.3) * j, 0);
       setR(av.head, -0.35, Math.sin(t * 3) * 0.3, 0);
       tailWag = Math.sin(t * 16) * 0.7; tailUp = 0.9;
+      break;
+    }
+    case 'sad': {
+      // head low, tail down, a slow shake of the head
+      av.torso.p[1] = g.by * 0.96; av.torso.r[0] = 0.06;
+      for (const l of Lg) leg(l, 0, 0);
+      setR(av.head, 0.6, Math.sin(t * 2.2 + ph) * 0.25, 0);
+      tailUp = -0.6; tailWag = Math.sin(t * 1.2 + ph) * 0.05;
       break;
     }
     case 'lose': {
@@ -1039,6 +1181,7 @@ function poseQuad(av, mode, t, k, ph, st) {
   }
   for (let i = 0; i < av.tail.length; i++) setR(av.tail[i], (i === 0 ? -tailUp : 0.12) + (av.sub === 'croc' ? -0.02 : 0), tailWag * (i + 1) * 0.4, 0);
   if (av.trunk) av.trunk.forEach((s, i) => setR(s, (mode === 'pull' || mode === 'arm' ? -0.25 : 0.22) + Math.sin(t * 2 + i * 0.7 + ph) * 0.12, Math.sin(t * 1.3 + i) * 0.1, 0));
+  if (av.trunk && mode === 'arm' && st.reach) reachTrunk(av, st.reach);
   av.top.p[1] = g.by + g.bh;
   av.top.p[2] = 0;
 }
@@ -1064,6 +1207,7 @@ function poseBird(av, mode, t, k, ph, st) {
     case 'run': { const f = t * 16 + ph; av.body.p[1] = Math.abs(Math.sin(f)) * 0.06; av.torso.r[0] = 0.35; legSw(Math.sin(f) * 0.9); flap(0.6 + Math.sin(f * 1.5) * 0.6, 0); setR(av.neck, 0.6, 0, 0); setR(av.head, -0.4, 0, 0); if (peng) { av.body.r[2] = Math.sin(f * 0.5) * 0.25; legSw(Math.sin(f) * 0.3); } break; }
     case 'lift': { av.torso.p[1] = g.ty * (0.85 + 0.15 * k); flap(1.2 + Math.sin(t * 30) * 0.3, 0); legSw(0); break; }
     case 'win': { const j = Math.abs(Math.sin(t * 7 + ph)); av.body.p[1] = j * 0.15 * Math.max(0, 1 - (st.age || 0) / 4); flap(1.1 + Math.sin(t * 22) * 0.6, 0); setR(av.neck, -0.3, 0, 0); setR(av.head, -0.4, Math.sin(t * 4) * 0.3, 0); legSw(0); break; }
+    case 'sad': { flap(0.02, 0); legSw(0); setR(av.neck, 0.5, 0, 0); setR(av.head, 0.4, Math.sin(t * 2.4 + ph) * 0.3, 0); break; }
     case 'lose': { flap(1.4 + Math.sin(t * 26) * 0.6, 0); legSw(Math.sin(t * 15) * 0.5); setR(av.head, 0, 0, Math.sin(t * 5) * 0.4); break; }
     case 'cheer': { flap(0.9 + Math.sin(t * 20 + ph) * 0.5, 0); av.body.p[1] = Math.abs(Math.sin(t * 7 + ph)) * 0.05; break; }
     default: flap(0.1, 0); legSw(0);
@@ -1084,6 +1228,7 @@ function poseRex(av, mode, t, k, ph, st) {
     case 'run': { const f = t * 8 + ph, s = Math.sin(f); av.body.p[1] = Math.abs(Math.cos(f)) * 0.03; leg(0, s * 0.6, Math.max(0, -Math.cos(f)) * 0.8); leg(1, -s * 0.6, Math.max(0, Math.cos(f)) * 0.8); av.torso.r[0] = 0.15; av.jaw.r[0] = 0.5; tailY = s * 0.15; break; }
     case 'lift': { const kk = ease(clamp(k, 0, 1)); av.torso.p[1] = 0.52 * (0.85 + 0.15 * kk); leg(0, -0.4 * (1 - kk), 0.6 * (1 - kk)); leg(1, -0.4 * (1 - kk), 0.6 * (1 - kk)); break; }
     case 'win': av.torso.r[0] = -0.35; setR(av.head, -0.6, 0, 0); av.jaw.r[0] = 0.75 + Math.sin(t * 20) * 0.1; leg(0, 0, 0); leg(1, 0, 0); tailY = Math.sin(t * 6) * 0.3; break;
+    case 'sad': av.torso.r[0] = 0.12; setR(av.head, 0.35, Math.sin(t * 2.2 + ph) * 0.25, 0); av.jaw.r[0] = 0.05; leg(0, 0, 0); leg(1, 0, 0); tailX = -0.3; break;
     case 'lose': av.jaw.r[0] = 0.6; setR(av.head, 0, 0, Math.sin(t * 5) * 0.3); leg(0, Math.sin(t * 10) * 0.4, 0.3); leg(1, -Math.sin(t * 10) * 0.4, 0.3); break;
     default: leg(0, 0, 0); leg(1, 0, 0);
   }

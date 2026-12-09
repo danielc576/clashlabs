@@ -5,7 +5,7 @@
  * Synthesised: the signature "bling" (sting), the same three notes on every win, Daily, quiz and unlock so
  * people learn it, and the unlock panel's pips.
  */
-import { au, noiseBuffer } from './audio.js';
+import { au, noiseBuffer, onReset } from './audio.js';
 
 const A = () => au().ctx, bus = () => au().master;
 let NB = null;
@@ -92,6 +92,7 @@ function crowdTo(n, level, time = 0.5) {
   const p = c.g.gain, t = now();
   p.cancelScheduledValues(t); p.setValueAtTime(Math.max(0.0001, p.value), t); p.exponentialRampToValueAtTime(Math.max(0.0001, level), t + time);
 }
+onReset(() => { for (const n of BEDS) delete bed[n]; pend = []; }); // a fresh context: the old one's nodes are gone
 /** Drop the clips scheduled for later (a skip, or the result came first). */
 function cut() { const t = now(); for (const [s, at] of pend) if (at > t) { try { s.stop(); } catch { /* not started */ } } pend = []; }
 function crowdOff(fade = 1.6) {
@@ -135,7 +136,7 @@ function voice(o, mood = 'call', d = 0, vol = 0.9) {
   }
 }
 let lastYelp = 0, lastHit = 0;
-const BODY = ['charge', 'lift', 'seesaw', 'brawl'];
+const BODY = ['charge', 'lift', 'seesaw', 'brawl', 'wall'];
 
 export const voiceOf = (id) => VOICE[id], clipNames = () => [...new Set(Object.values(VOICE).map((v) => v[0]).concat(Object.values(HURT), BEDS, ['bell', 'cheer', 'clap', 'buzzer', 'whoosh', 'punch1', 'punch2', 'punch3', 'punch4', 'fall1', 'fall2']))];
 export const FX = {
@@ -184,6 +185,8 @@ export const FX = {
   hurt(o) { if (o && now() - lastYelp > 1.1 && R() < 0.5) { lastYelp = now(); voice(o, 'hurt', 0.03, 0.55); } },
   impact() { clip('fall1', { rate: 0.7 }); clip('punch1', { vol: 0.8, rate: 0.8 }); crowdTo('roar', 0.55, 0.15); setTimeout(() => bed.roar && crowdTo('roar', 0.35, 1.2), 600); },
   thud() { clip('fall2', { vol: 0.8, rate: 0.85 }); },
+  /** A climber made it over the wall: the crowd lifts. */
+  top() { clip('cheer', { vol: 0.45, rate: 1.05 }); crowdTo('roar', 0.5, 0.2); setTimeout(() => bed.roar && crowdTo('roar', 0.34, 1), 800); },
   /** Somebody went down: a body on the canvas, a yelp (not for every one of a big crowd) and a lift in the crowd. */
   ko(o) {
     clip(R() < 0.5 ? 'fall1' : 'fall2', { vol: 0.8, rate: 0.9 + R() * 0.2 });

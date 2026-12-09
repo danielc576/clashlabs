@@ -17,6 +17,9 @@ const SEE_ARM = 4; // m from the pivot to each end of the seesaw
 const SEE_W = 0.8; // m board width
 const SEE_PILE = 2.0; // m: how high a side may pile up on its end
 const SEE_MAX = 0.28; // rad: the board's end touches the ground
+const WALL_H = 4.2; // m: the curved wall's lip (it curves from flat to vertical, radius = height)
+const WALL_RUN = 8; // m of run-up
+const WALL_KEEP = 0.55; // share of the run-up energy that becomes height (the rest goes into the legs as the curve turns you up)
 
 const BRAWL_K = 25; // J per kg a man-sized body soaks before it goes down
 const BRAWL_T = 120; // s: after two minutes the judges score it
@@ -61,7 +64,12 @@ export const TESTS = [
   { id: 'seesaw', at: 'on the giant seesaw', name: 'Giant Seesaw', short: 'Seesaw', emoji: '⚖️', metric: 'Torque', law: 'Lever', formula: 'τ = m·g·d',
     blurb: 'Each side climbs on one end of an 8 m seesaw. Weight × distance from the pivot tips it, and teamwork counts for nothing.',
     idea: 'Each side turns the board around the pivot. Sitting further out counts more, and gravity has no teamwork tax: every kilogram counts in full.',
-    terms: [['τ', 'torque around the pivot'], ['m', 'mass on that end'], ['g', 'gravity, 9.81 m/s²'], ['d', 'distance from the pivot']] }
+    terms: [['τ', 'torque around the pivot'], ['m', 'mass on that end'], ['g', 'gravity, 9.81 m/s²'], ['d', 'distance from the pivot']] },
+  { id: 'wall', at: 'at the wall run', name: 'Wall Run', short: 'Wall', emoji: '🧗', metric: 'Height', law: 'Energy', formula: 'h = v²/2g', duel: true,
+    blurb: 'Sprint at a 4.2 m curved wall, run up it and grab the top. Speed becomes height; then hands or claws have to hold on. One-on-one.',
+    solo: 'one climber goes up the wall at a time',
+    idea: 'A run-up turns speed into height: ½·m·v² = m·g·h, so h = v²/2g and mass cancels out. Feet keep driving up the curve until it gets steeper than their grip allows (tan θ = μ); from there it is momentum alone. At the top, hands, claws or a trunk must catch the lip, and the arms must pull the body over.',
+    terms: [['h', 'height the run-up buys'], ['v', 'speed at the foot of the wall (8 m run-up)'], ['g', 'gravity, 9.81 m/s²']] }
 ];
 export const testById = Object.fromEntries(TESTS.map((t) => [t.id, t]));
 
@@ -78,6 +86,8 @@ export const VEHICLES = [
   { id: 'jet', name: 'jumbo jet', mass: 180000 }
 ];
 const CRR = 0.015; // rolling resistance on asphalt
+// a reindeer pulls Santa's sleigh: about 700 kg with Santa and a sack of presents (our estimate), runners sliding on snow
+export const SLEIGH = { id: 'sleigh', name: "Santa's sleigh", mass: 700, crr: 0.05, snow: true };
 const BREAKAWAY = 2.2; // getting a vehicle rolling takes more than keeping it rolling
 
 // ---------------------------------------------------------------- core helpers
@@ -106,6 +116,46 @@ export function runUp(e, d) {
   let lo = 0, hi = 60;
   for (let i = 0; i < 50; i++) { const m = (lo + hi) / 2; if (dist(m) < d) lo = m; else hi = m; }
   return top * (1 - Math.exp(-lo / tau));
+}
+
+/** One attempt at the wall: how high the feet get, whether hands reach the lip, hold on and pull over, and when. */
+export function wallClimb(e) {
+  const R = WALL_H, top = (Math.PI / 2) * R;
+  const tau = e.spd / Math.min(e.mu * G, 10), d = (t) => e.spd * (t - tau * (1 - Math.exp(-t / tau)));
+  let lo = 0, hi = 120;
+  for (let i = 0; i < 50; i++) { const m = (lo + hi) / 2; if (d(m) < WALL_RUN) lo = m; else hi = m; }
+  const tRun = lo, v0 = runUp(e, WALL_RUN);
+  const theta = Math.atan(e.mu), drive = R * (1 - Math.cos(theta)); // feet drive up while the curve is shallower than their grip
+  const coast = (WALL_KEEP * v0 * v0) / (2 * G);
+  const kind = e.look && e.look.type;
+  const reach = e.limb === 'trunk' ? e.h + e.armLen : kind === 'human' ? e.h * 1.25 : kind === 'ape' ? e.h * 1.35 : e.legs === 4 ? e.len * 0.9 : e.h * 1.1;
+  const grab = e.limb === 'hand' || e.limb === 'trunk' || !!e.hook;
+  const strong = 2 * e.armF >= 0.5 * e.mass * G; // hanging from the lip: two arms hold half the weight (the feet push on the wall)
+  if (e.cling) {
+    const time = (WALL_RUN + top) / e.spd;
+    return { v0: e.spd, drive: R, coast: 0, feet: R, reach, hands: R, grab: true, strong: true, cling: true, made: true, tRun: WALL_RUN / e.spd, tUp: top / e.spd, time, end: time, why: null, spd: e.spd, tau: 1e-6 };
+  }
+  const feet = Math.min(R, drive + coast), hands = Math.min(R, feet + reach);
+  const made = hands >= R - 1e-9 && grab && strong;
+  const sUp = R * Math.acos(clamp(1 - feet / R, -1, 1)), tUp = sUp / Math.max(0.05, 0.75 * v0);
+  const why = made ? null : hands < R - 1e-9 ? 'short' : !grab ? 'nogrip' : 'weak';
+  const time = tRun + tUp + (made ? 0.9 : 0);
+  const end = made ? time : tRun + tUp + (why === 'short' ? 0 : 0.6) + tUp * 0.8 + 0.5; // slide back down, land
+  return { v0, drive, coast, feet, reach, hands, grab, strong, made, tRun, tUp, sUp, time: made ? time : null, end, why, spd: e.spd, tau };
+}
+/** Where a climber is at time t: s = metres along the course (negative on the run-up, 0 at the foot of the wall), ph = phase. */
+export function wallAt(m, t) {
+  const R = WALL_H;
+  if (t < m.tRun) return { s: m.spd * (t - m.tau * (1 - Math.exp(-t / m.tau))) - WALL_RUN, ph: 0 };
+  const u = t - m.tRun;
+  const sTop = m.cling ? (Math.PI / 2) * R : m.sUp;
+  if (u < m.tUp) { const f = u / m.tUp; return { s: sTop * (m.cling ? f : 1 - (1 - f) * (1 - f)), ph: 1 }; }
+  const w = u - m.tUp;
+  if (m.made) return { s: sTop, ph: w < (m.cling ? 0.2 : 0.9) ? 2 : 3 };
+  const hang = m.why === 'short' ? 0 : 0.6, slide = m.tUp * 0.8;
+  if (w < hang) return { s: m.sUp, ph: 2 };
+  if (w < hang + slide) { const f = (w - hang) / slide; return { s: m.sUp * (1 - f * f), ph: 4 }; }
+  return { s: 0, ph: 5 };
 }
 
 function decide(mA, mB, tol = 0.002) {
@@ -237,7 +287,8 @@ const SOLVERS = {
     const strong = Math.max(a.force, b.force);
     let veh = VEHICLES[0];
     for (const v of VEHICLES) if (BREAKAWAY * CRR * v.mass * G <= 0.6 * strong) veh = v;
-    const M = veh.mass, roll = CRR * M * G, stuck = BREAKAWAY * roll;
+    if (A.e.sleigh || B.e.sleigh) veh = SLEIGH;
+    const M = veh.mass, roll = (veh.crr || CRR) * M * G, stuck = BREAKAWAY * roll;
     const dt = opts.dt;
     const st = [{ d: 0, v: 0, done: null }, { d: 0, v: 0, done: null }];
     const frames = opts.frames ? [] : null;
@@ -311,6 +362,22 @@ const SOLVERS = {
     } else ({ winner, margin } = decide(a.d, b.d, 0.001));
     if (frames) frames.push({ t, dA: a.d / SPRINT, dB: b.d / SPRINT });
     return { A: a, B: b, winner, margin, time: t, frames, metricA: a.time, metricB: b.time };
+  },
+
+  wall(A, B, opts) {
+    const R = WALL_H, side = (s) => wallClimb(s.e);
+    const a = side(A), b = side(B);
+    let winner, margin;
+    if (a.made && b.made) ({ winner, margin } = decide(1 / a.time, 1 / b.time, 0.001));
+    else if (a.made || b.made) { winner = a.made ? 'A' : 'B'; margin = R / Math.max(0.05, (a.made ? b : a).feet); }
+    else ({ winner, margin } = decide(a.feet, b.feet, 0.002));
+    const time = Math.max(a.end, b.end);
+    let frames = null;
+    if (opts.frames) {
+      frames = [];
+      for (let t = 0; t <= time + 1e-9; t += 1 / 30) { const x = wallAt(a, t), y = wallAt(b, t); frames.push({ t, sA: x.s, sB: y.s, phA: x.ph, phB: y.ph }); }
+    }
+    return { A: a, B: b, winner, margin, time, frames, metricA: a.made ? R : a.feet, metricB: b.made ? R : b.feet };
   },
 
   seesaw(A, B, opts) {
@@ -562,4 +629,4 @@ export function sideTitle(s) {
 }
 
 // for explain.js (loaded lazily: the words behind a result are not needed on first paint)
-export { byId, ROSTER, RING_R, RING_HALF, CHARGE_GAP, SPRINT, SEE_ARM, BRAWL_K, BRAWL_T, gripLimited, SOLVERS, LIMB_GRIP };
+export { byId, ROSTER, RING_R, RING_HALF, CHARGE_GAP, SPRINT, SEE_ARM, BRAWL_K, BRAWL_T, WALL_H, WALL_RUN, WALL_KEEP, gripLimited, SOLVERS, LIMB_GRIP };

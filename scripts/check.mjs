@@ -19,9 +19,18 @@ const checks = [
   ['an elephant beats 50 men in a fight', () => win('brawl', 'man', 50, 'elephant', 1)],
   ["no number of ants wins a fight with an elephant (space)", () => tippingPoint('brawl', b.ant, b.elephant, 1).reason],
   ['a man vs a man is a draw (brawl)', () => win('brawl', 'man', 1, 'man', 1)],
-  ['hundreds of chickens to beat a man in a fight', () => tp('brawl', 'chicken', 'man')]
+  ['hundreds of chickens to beat a man in a fight', () => tp('brawl', 'chicken', 'man')],
+  ['a ninja beats a man at the wall run (the man falls short)', () => win('wall', 'ninja', 1, 'man', 1)],
+  ['an ant walks up the wall and beats a man', () => win('wall', 'ant', 1, 'man', 1)],
+  ['a man climbs higher than an elephant (wall)', () => win('wall', 'man', 1, 'elephant', 1)],
+  ['a gorilla beats a dog at the wall run (paws cannot grab the lip)', () => win('wall', 'gorilla', 1, 'dog', 1)],
+  ['wall run is a duel: 100 men still lose to a ninja', () => win('wall', 'man', 100, 'ninja', 1)],
+  ["Santa's 8 reindeer pull the sleigh faster than a draft horse", () => win('truck', 'reindeer', 8, 'horse', 1)],
+  ["one reindeer pulls Santa's sleigh alone; a man can't budge it", () => win('truck', 'reindeer', 1, 'man', 1)],
+  ['no number of men keeps up with 8 reindeer on the sleigh', () => tippingPoint('truck', b.man, b.reindeer, 8).reason],
+  ['about 2 dozen dogs keep up with 8 reindeer on the sleigh', () => tp('truck', 'dog', 'reindeer', 8)]
 ];
-const want = [64, 3, 'B', (n) => n > 2.6e8 && n < 3.2e8, null, 'A', (n) => n >= 6 && n <= 12, 'B', (n) => n >= 2, 'B', 'space', 'draw', (n) => n > 200 && n < 2000];
+const want = [64, 3, 'B', (n) => n > 2.6e8 && n < 3.2e8, null, 'A', (n) => n >= 6 && n <= 12, 'B', (n) => n >= 2, 'B', 'space', 'draw', (n) => n > 200 && n < 2000, 'A', 'A', 'A', 'A', 'B', 'A', 'A', 'never', (n) => n >= 15 && n <= 40];
 let bad = 0;
 checks.forEach(([name, f], i) => {
   const got = f(), w = want[i];

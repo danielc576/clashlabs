@@ -1,6 +1,7 @@
 // Dev only: ?a=man&na=100&b=gorilla&nb=1&t=tug&at=3.2 (at = freeze at that timeline second; omit to play live)
-import { Stage } from '../assets/js/stage.js';
+import { Stage, festive } from '../assets/js/stage.js';
 import '../assets/js/stage-fight.js'; // lazy in the app; loaded up front here so frozen frames are complete
+import '../assets/js/stage-wall.js';
 import { simulate } from '../assets/js/physics.js';
 import { byId } from '../assets/js/data.js';
 
@@ -11,7 +12,7 @@ const test = q.get('t') || 'tug';
 const at = q.get('at');
 const idle = q.has('idle');
 const cv = document.getElementById('c');
-const st = new Stage(cv, { manual: at !== null, onEvent: (k) => console.log('event', k) });
+const st = new Stage(cv, { manual: at !== null, festive: festive(), onEvent: (k) => console.log('event', k) });
 st.setSize(innerWidth, innerHeight);
 st.setMatch(A, B, test);
 const res = simulate(test, A, B);

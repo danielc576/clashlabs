@@ -2,7 +2,7 @@
  * Share artifacts: deep links, a 1080×1350 result card (PNG) and a vertical 1080×1920 video clip
  * rendered by a second 3D stage and composited with titles, all on the user's device.
  */
-import { Stage, INTRO, FACE } from './stage.js';
+import { Stage, INTRO, FACE, festive } from './stage.js';
 import { thumb } from './thumbs.js';
 import { TESTS, fmtCount } from './physics.js';
 // explain.js loads lazily with the first fight; the app hands it over before any card or video is made
@@ -167,7 +167,7 @@ function pickMime() {
   const list = ['video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4;codecs=avc1,opus', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
   return list.find((m) => MediaRecorder.isTypeSupported(m)) || '';
 }
-export const ACTION_WORD = { tug: 'PULL!', sumo: 'PUSH!', arm: 'GO!', lift: 'LIFT!', truck: 'HAUL!', charge: 'CHARGE!', sprint: 'GO!', seesaw: 'LET GO!', brawl: 'FIGHT!' };
+export const ACTION_WORD = { tug: 'PULL!', sumo: 'PUSH!', arm: 'GO!', lift: 'LIFT!', truck: 'HAUL!', charge: 'CHARGE!', sprint: 'GO!', seesaw: 'LET GO!', brawl: 'FIGHT!', wall: 'RUN!' };
 
 /**
  * Record the fight as a 9:16 clip. Resolves { blob, ext }.
@@ -183,7 +183,7 @@ export function recordVideo(res, { onProgress, endText, tipping, sound = true } 
     document.body.appendChild(cv);
     let st;
     try {
-      st = new Stage(glc, { manual: true, dpr: 1, onEvent: (k, r) => soundFor(k, r, st) });
+      st = new Stage(glc, { manual: true, dpr: 1, festive: festive(), onEvent: (k, r) => soundFor(k, r, st) });
       st.setSize(W, H);
       st.setInset(470, 170);
       st.setMatch(res.sides.A, res.sides.B, res.test);
@@ -284,5 +284,6 @@ export function soundFor(k, res, st) {
   else if (k.startsWith('hit')) { Sound.play('punch'); Sound.play('hurt', who(S[k[3] === 'A' ? 'B' : 'A'])); }
   else if (k === 'lose') Sound.play('lose', who(S[res.winner === 'A' ? 'B' : 'A']));
   else if (k.startsWith('ko')) Sound.play('ko', who(S[k[2]]));
+  else if (k.startsWith('top')) Sound.play('top');
   else if (k === 'end') Sound.play(res.winner === 'none' ? 'dq' : res.winner === 'draw' ? 'draw' : res.dq ? 'dq' : 'win', S[res.winner] && who(S[res.winner]));
 }

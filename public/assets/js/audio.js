@@ -1,5 +1,6 @@
 /* WebAudio. The core: UI clicks; the fight sounds (clips in assets/sfx) are in sfx.js (lazy). tap() feeds the video. */
-let ctx = null, master = null, out = null, taps = [], fx = null, loading = null;
+let ctx = null, master = null, out = null, taps = [], fx = null, loading = null, stale = false, warm = null;
+const resets = [];
 const KEY = 'cl-sound';
 
 function on() {
@@ -16,8 +17,25 @@ function ensure() {
   out = ctx.createDynamicsCompressor();
   out.threshold.value = -16; out.ratio.value = 4;
   master.connect(out); out.connect(ctx.destination);
+  // iOS: a call, the lock screen or another app interrupts the context; a resumed one sometimes stays silent
+  const c = ctx;
+  c.onstatechange = () => { if (c === ctx && c.state !== 'running') stale = true; };
   return ctx;
 }
+/** Only a tap may restart audio on iOS: after an interruption, build a fresh context (decoded clips carry over). */
+function wake() {
+  if (!on()) return;
+  if (!ctx) { Sound.unlock(); return; } // the first tap anywhere: start audio and fetch this matchup's clips
+  if (ctx.state === 'running' && !stale) return;
+  if (stale || ctx.state === 'interrupted') {
+    ctx.close().catch(() => {}); // the old one, interrupted
+    ctx = null; stale = false; taps = [];
+    ensure();
+    for (const f of resets) f();
+  } else ctx.resume().catch(() => {});
+}
+for (const k of ['pointerdown', 'touchend', 'keydown']) addEventListener(k, wake, { capture: true, passive: true });
+export const onReset = (f) => resets.push(f);
 export const au = () => ({ ctx, master });
 
 export function noiseBuffer(sec) {
@@ -42,7 +60,7 @@ const CORE = {
   click() { tone('square', 900, 700, 0.04, 0.05); },
   pick() { tone('triangle', 700, 1100, 0.08, 0.1); }
 };
-const load = () => loading || (loading = import('./sfx.js').then((m) => (fx = m.FX)).catch(() => { loading = null; }));
+const load = () => loading || (loading = import('./sfx.js').then((m) => { fx = m.FX; if (warm) fx.prep(warm); }).catch(() => { loading = null; }));
 
 export const Sound = {
   get enabled() { return on(); },
@@ -50,12 +68,14 @@ export const Sound = {
     try { localStorage.setItem(KEY, v ? 'on' : 'off'); } catch { /* private mode */ }
     if (!v && fx) fx.stop();
   },
-  unlock() { if (!on()) return; const c = ensure(); if (c && c.state === 'suspended') c.resume(); load(); },
+  unlock() { if (!on()) return; const c = ensure(); if (c && c.state !== 'running') c.resume().catch(() => {}); load(); },
+  /** Fetch a matchup's clips ahead of FIGHT (once sound is on), so a slow connection doesn't skip the face-off. */
+  warm(o) { warm = o; if (fx && on()) fx.prep(o); },
   play(name, arg) {
     if (!on()) return;
     const c = ensure();
     if (!c) return;
-    if (c.state === 'suspended') c.resume();
+    if (c.state !== 'running') c.resume().catch(() => {});
     const run = (set) => { try { if (set && set[name]) set[name](arg); } catch { /* audio is optional */ } };
     if (CORE[name]) run(CORE);
     if (fx) run(fx); else load().then(run);

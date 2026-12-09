@@ -16,7 +16,7 @@ const scene = new Node();
 const floor = new Node(disc(64), lin('#1b1f4a'), MAT.ground).scl(60, 1, 60);
 scene.add(floor);
 const avs = ids.map((id, i) => {
-  const av = makeAvatar(byId[id], { seed: i });
+  const av = makeAvatar(byId[id], { seed: i, hat: q.get('hat') === '1' });
   const c = i % cols, r = Math.floor(i / cols);
   av.root.at((c - (cols - 1) / 2) * 2.6, 0, -r * 3.2);
   av.root.r[1] = yaw;

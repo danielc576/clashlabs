@@ -3,21 +3,29 @@
  * the physics timeline (from physics.simulate) as a directed scene: intro swoop, action, slow-mo finish,
  * victory orbit with confetti.
  *
- *   const st = new Stage(canvas, { onEvent, onFrame, layout: 'wide' | 'tall', quality, reduced, manual })
+ *   const st = new Stage(canvas, { onEvent, onFrame, layout: 'wide' | 'tall', quality, reduced, manual, festive })
+ *                              // festive: Santa hats on the crowd and the fighters, and snow (the season; see app.js)
  *   st.setMatch(A, B, testId)  // idle preview; A/B = { e, n }
  *   st.play(result)            // events: ready, go, impact, lose, end, done
  *   st.skip();  st.renderAt(t) // manual mode (video export)
  */
 import { Engine, Node, MAT, blob, cyl, torus, disc, lin, mixc, shade, updateWorld } from './gl.js';
-import { makeAvatar } from './avatars.js';
+import { makeAvatar, armStance } from './avatars.js';
 
 // the intro opens on a face-off (fighters turn to the camera) for the first FACE share, then swings to the side
 export const INTRO = 2.3, OUTRO = 3.6, FACE = 0.45;
+/** The festive season, Dec 1 to Jan 6 on the visitor's clock: Santa hats and snow. ?xmas=1 or ?xmas=0 forces it. */
+export function festive(d = new Date(), q = typeof location !== 'undefined' ? location.search : '') {
+  const f = /[?&]xmas=([01])/.exec(q);
+  if (f) return f[1] === '1';
+  return d.getMonth() === 11 || (d.getMonth() === 0 && d.getDate() <= 6);
+}
+const FALLS = { tug: 1, sumo: 1, truck: 1 };
 const NOFACE = { arm: 1, lift: 1 }; // fighters bolted to a prop: don't turn them round
-// test sets loaded on demand (stage-fight.js): { build, anim, bounds, el, follow, cap, noFace, wide }
+// test sets loaded on demand (EXT_SRC: stage-fight.js, stage-wall.js): { build, anim, bounds, events, el, follow, cap, noFace, wide }
 const EXT = {};
 export function extendStage(sets) { Object.assign(EXT, sets); }
-let extLoad = null;
+const EXT_SRC = { brawl: './stage-fight.js', wall: './stage-wall.js' }, extLoad = {};
 const C = {
   red: lin('#ff4757'), blue: lin('#2e9bff'), gold: lin('#ffd23f'), white: lin('#ffffff'),
   redDeep: lin('#34142a'), blueDeep: lin('#10224a'), floor: lin('#1a1d48'), rope: lin('#d9a95b'),
@@ -177,6 +185,28 @@ function vehicle(id) {
       for (const x of [-0.42, -0.3, 0.2, 0.43]) for (const z of [-0.08, 0.08]) wheel(x, z, 0.045);
       H = 0.48; break;
     }
+    case 'sleigh': {
+      // Santa's sleigh: gold runners curling up at the front, a red body, a sack and parcels behind the seat
+      len = 3.2;
+      const red = lin('#c8102e'), gold = C.gold, trim = lin('#f4d35e');
+      for (const z of [-0.2, 0.2]) {
+        body.add(P(BOX, gold, MAT.metal, -0.04, 0.02, z, 0.42, 0.012, 0.016));
+        body.add(P(CYL, gold, MAT.metal, 0.42, 0.075, z, 0.012, 0.13, 0.012, 0, 0, 0.75));
+        body.add(P(SPH, gold, MAT.metal, 0.46, 0.13, z, 0.022));
+        for (const x of [-0.28, 0.2]) body.add(P(CYL, gold, MAT.metal, x, 0.07, z, 0.01, 0.1, 0.01));
+      }
+      body.add(P(BOX, red, MAT.vinyl, -0.04, 0.17, 0, 0.32, 0.07, 0.21));
+      body.add(P(BOX, red, MAT.vinyl, 0.27, 0.22, 0, 0.07, 0.09, 0.2, 0, 0, -0.45));
+      body.add(P(BOX, red, MAT.vinyl, -0.31, 0.3, 0, 0.06, 0.15, 0.21));
+      body.add(P(BOX, trim, MAT.metal, -0.04, 0.245, 0, 0.33, 0.01, 0.215));
+      body.add(P(BOX, lin('#5a1020'), MAT.cloth, -0.12, 0.25, 0, 0.12, 0.02, 0.18));
+      body.add(P(SPH, lin('#b98a52'), MAT.cloth, -0.17, 0.35, 0.02, 0.12, 0.13, 0.13));
+      for (const [x, y, z, s, c] of [[-0.02, 0.29, -0.11, 0.05, '#22c39a'], [0.06, 0.28, 0.09, 0.045, '#2e9bff'], [-0.04, 0.35, 0.06, 0.04, '#ffd23f']]) {
+        body.add(P(BOX, lin(c), MAT.vinyl, x, y, z, s, s, s));
+        body.add(P(BOX, C.white, MAT.cloth, x, y, z, s * 1.02, s * 1.02, s * 0.22));
+      }
+      H = 0.5; break;
+    }
     case 'jet': {
       len = 70;
       body.add(P(SPH, lin('#f4f6fb'), MAT.vinyl, 0, 0.12, 0, 0.5, 0.06, 0.06));
@@ -203,6 +233,7 @@ export class Stage {
     this.layout = opts.layout || 'wide';
     this.reduced = !!opts.reduced;
     this.manual = !!opts.manual;
+    this.festive = !!opts.festive;
     const low = opts.quality === 'low';
     this.eng = new Engine(canvas, { shadowSize: low ? 1024 : 2048, preserve: !!opts.preserve });
     this.dpr = opts.dpr || Math.min(low ? 1.5 : 2, window.devicePixelRatio || 1);
@@ -237,6 +268,7 @@ export class Stage {
     const neutral = [lin('#ffd23f'), lin('#f4f4f8'), lin('#9b5cff'), lin('#22c39a')];
     const seatA = lin('#262a5c'), seatB = lin('#2c3168');
     this.fans = [];
+    const rh = rng(11), hatRed = lin('#d62839');
     for (let row = 0; row < 5; row++) {
       const R = 26 + row * 2.2, y = row * 1.05;
       const steps = 46 + row * 4;
@@ -256,6 +288,11 @@ export class Stage {
         g.add(P(FAN_HEAD, skin, MAT.vinyl, 0, 0.92, 0, 0.23).noShadow().still());
         if (r() < 0.7) g.add(P(FAN_HEAD, hairs[Math.floor(r() * hairs.length)], MAT.vinyl, 0, 1.02, -0.04, 0.24, 0.16, 0.24).noShadow().still());
         else if (r() < 0.5) g.add(P(FAN_HEAD, team, MAT.cloth, 0, 1.04, 0, 0.25, 0.13, 0.25).noShadow().still());
+        if (this.festive && rh() < 0.8) {
+          const hat = new Node().at(0, 1.1, -0.01); hat.r[0] = -0.3;
+          hat.add(P(CONE, hatRed, MAT.cloth, 0, 0.17, 0, 0.21, 0.36, 0.21).noShadow().still(), P(FAN_HEAD, C.white, MAT.cloth, 0, 0, 0, 0.25, 0.07, 0.25).noShadow().still(), P(FAN_HEAD, C.white, MAT.cloth, 0, 0.36, 0, 0.065).noShadow().still());
+          g.add(hat.still());
+        }
         const arms = [];
         for (const sd of [-1, 1]) {
           const arm = new Node().at(sd * 0.27, 0.62, 0);
@@ -309,6 +346,12 @@ export class Stage {
     // dust puffs
     this.dust = [];
     for (let i = 0; i < 40; i++) { const d = P(DISC, C.dust, MAT.blob, 0, 0, 0, 0.3, 1, 0.3, Math.PI / 2, 0, 0); d.visible = false; d.k = i; this.fx.add(d); this.dust.push(d); }
+    // snow (the festive season): flakes drift down through the whole scene
+    this.snow = [];
+    if (this.festive) {
+      const r2 = rng(5);
+      for (let i = 0; i < 260; i++) { const n = P(SPHL, C.white, MAT.unlit, 0, -10, 0, 0.04).noShadow(); n.d = { x: r2(), z: r2(), y: r2(), sp: 0.55 + r2() * 0.5, ph: r2() * 10, sz: 0.7 + r2() * 0.6 }; this.fx.add(n); this.snow.push(n); }
+    }
     // sweat
     this.sweat = [];
     for (let i = 0; i < 24; i++) { const s = P(SPHL, lin('#8fd3ff'), MAT.eye, 0, 0, 0, 0.03); s.visible = false; this.fx.add(s); this.sweat.push(s); }
@@ -340,20 +383,21 @@ export class Stage {
 
   makeSide(key, s, test, res) {
     const sign = key === 'A' ? -1 : 1;
-    const proto = makeAvatar(s.e, { seed: 0 });
+    const hat = this.festive;
+    const proto = makeAvatar(s.e, { seed: 0, hat });
     let engaged = s.n;
     const limited = test === 'sumo' || test === 'arm' || test === 'lift' || test === 'seesaw';
     if (res && res[key] && res[key].engaged !== undefined && limited) engaged = res[key].engaged;
     const vis = this.visCap(proto, limited ? Math.max(1, engaged) : s.n, test);
     const avs = [proto];
-    for (let i = 1; i < vis; i++) avs.push(makeAvatar(s.e, { seed: i }));
+    for (let i = 1; i < vis; i++) avs.push(makeAvatar(s.e, { seed: i, hat }));
     const node = new Node();
     for (const av of avs) node.add(av.root);
     // spectators (did not fit: sumo ring, arm, platform)
     const spect = [];
     const extra = Math.min(Math.max(0, s.n - Math.max(engaged, vis)), 14);
     if (limited && extra > 0 && s.n > engaged) {
-      for (let i = 0; i < extra; i++) { const av = makeAvatar(s.e, { seed: 100 + i }); spect.push(av); node.add(av.root); }
+      for (let i = 0; i < extra; i++) { const av = makeAvatar(s.e, { seed: 100 + i, hat }); spect.push(av); node.add(av.root); }
     }
     return { key, sign, e: s.e, n: s.n, avs, spect, node, H: proto.H, L: proto.L, W: proto.W, vis, engaged, col: key === 'A' ? C.red : C.blue };
   }
@@ -389,8 +433,9 @@ export class Stage {
 
   /** A test whose set is still loading: line both sides up, then rebuild when it arrives. */
   loadExt(test) {
-    if (!extLoad) extLoad = import('./stage-fight.js');
-    extLoad.then(() => { if (!this.disposed && this.match && this.match.test === test && EXT[test]) { this.build(this.res); this.setPopAt = this.now(); } });
+    if (!EXT_SRC[test]) return;
+    if (!extLoad[test]) extLoad[test] = import(EXT_SRC[test]);
+    extLoad[test].then(() => { if (!this.disposed && this.match && this.match.test === test && EXT[test]) { this.build(this.res); this.setPopAt = this.now(); } });
   }
   buildWait(SA, SB) {
     this.placeGrid(SA, -1, {}); this.placeGrid(SB, 1, {});
@@ -464,8 +509,20 @@ export class Stage {
   buildArm(SA, SB, res) {
     const p = this.props;
     const hmin = Math.min(SA.H, SB.H), hmax = Math.max(SA.H, SB.H);
-    const th = clamp(hmin * 0.5, 0.18, 1.1);
-    const tw = clamp(hmax * 0.32, 0.35, 1.6);
+    let th = clamp(hmin * 0.5, 0.18, 1.1), tw = clamp(hmax * 0.32, 0.35, 1.6);
+    // four-legged sides sit up and paw-wrestle (the elephant uses its trunk): each sits where its face clears the middle and its
+    // paw still reaches it; the paws meet a little below the lower shoulder, and the table fits under them
+    p.cq = null;
+    for (const sd of [SA, SB]) {
+      const av = sd.avs[0], k = armStance(av), H = av.H;
+      sd.stance = k;
+      if (!k) continue;
+      k.dist = k.trunk ? Math.max(k.fz * H + 0.03 * H, 0.15) : Math.max(k.fz * H + 0.04 * H, (k.sz + k.leg * 0.55) * H);
+      if (!k.trunk) p.cq = Math.min(p.cq ?? Infinity, (k.sy - k.leg * 0.3) * H);
+    }
+    for (const sd of [SA, SB]) { const k = sd.stance; if (k && !k.trunk) tw = Math.min(tw, (k.dist - (k.sz + 0.08) * sd.avs[0].H) * 0.9); }
+    if (p.cq != null) th = Math.min(th, p.cq * 0.62);
+    th = Math.max(th, 0.08); tw = Math.max(tw, 0.1);
     p.th = th; p.tw = tw;
     p.table = new Node();
     p.table.add(P(BOX, C.woodLight, MAT.vinyl, 0, th, 0, tw, th * 0.06 + 0.02, tw * 0.6));
@@ -474,7 +531,8 @@ export class Stage {
     this.set.add(p.table);
     for (const s of [SA, SB]) {
       const front = s.avs[0];
-      front.home = [s.sign * (tw + s.L * 0.28), 0, 0];
+      const q = front.kind === 'quad';
+      front.home = [s.sign * (q ? s.stance.dist : tw + s.L * 0.28), 0, 0];
       front.yaw = s.sign < 0 ? Math.PI / 2 : -Math.PI / 2;
       // arm wrestling is a duel (physics.js sends one champion per side)
       this.placeSpectators(s, 0, tw + s.L * 2.3);
@@ -484,10 +542,9 @@ export class Stage {
       s.fore = P(SPH, col, MAT.vinyl, 0, 0, 0, r, 1, r);
       s.fist = P(SPH, col, MAT.vinyl, 0, 0, 0, r * 1.5);
       s.foreR = r;
-      if (s.avs[0].arms && s.avs[0].arms[1]) s.avs[0].arms[1].sh.visible = false;
       const dq = res && res[s.key] && res[s.key].dq;
       s.dq = !!dq;
-      if (!dq && (s.avs[0].kind !== 'quad' || s.e.limb !== 'hoof')) this.set.add(s.fore, s.fist);
+      if (!dq && !q) this.set.add(s.fore, s.fist);
     }
     this.spot(SA, SB, tw * 2);
   }
@@ -545,15 +602,17 @@ export class Stage {
 
   buildTruck(SA, SB, res) {
     const p = this.props;
-    const vid = res ? res.vehicle.id : 'car';
+    const vid = res ? res.vehicle.id : SA.e.sleigh || SB.e.sleigh ? 'sleigh' : 'car';
     p.lanes = [];
     let laneW = Math.max(SA.H, SB.H, 1) * 0.5 + Math.max(this.grid(SA, SA.avs.length, { cols: Math.min(4, SA.avs.length) }).width, this.grid(SB, SB.avs.length, { cols: Math.min(4, SB.avs.length) }).width) * 0.55 + 0.6;
     { const pv = vehicle(vid); laneW = Math.max(laneW, pv.L * 0.3 + pv.H * 0.45 + Math.max(SA.W, SB.W) * 0.5 + 0.4); }
     const course = clamp(9 + Math.max(SA.H, SB.H) * 2, 9, 22);
     p.course = course;
-    const road = P(BOX, C.asphalt, MAT.ground, 0, 0.01, 0, course * 0.75 + 6, 0.012, laneW * 2.2).noShadow();
+    // a sleigh runs on a snow track
+    const snowy = vid === 'sleigh';
+    const road = P(BOX, snowy ? lin('#e8eef8') : C.asphalt, MAT.ground, 0, 0.01, 0, course * 0.75 + 6, 0.012, laneW * 2.2).noShadow();
     this.set.add(road);
-    this.set.add(P(BOX, C.line, MAT.unlit, 0, 0.026, 0, course * 0.75 + 6, 0.004, 0.025));
+    this.set.add(P(BOX, snowy ? lin('#9fb4d6') : C.line, MAT.unlit, 0, 0.026, 0, course * 0.75 + 6, 0.004, 0.025));
     this.finishLine(course / 2, laneW);
     for (const [s, z] of [[SA, -laneW], [SB, laneW]]) {
       const v = vehicle(vid);
@@ -672,6 +731,7 @@ export class Stage {
     if (test === 'charge') { const G = this.props.G; add(-G - this.sides.A.g.depth * 0.6, 0, 1); add(G + this.sides.B.g.depth * 0.6, 0, 1); }
     if (test === 'truck') { const c = this.props.course; add(-c / 2 - 2, this.props.laneW * 1.6, 1); add(c / 2 + 1, this.props.laneW * 1.6, 1); maxH = Math.max(maxH, 2.2); }
     if (test === 'lift') for (const st of this.props.st) { add(st.cx - st.d / 2 - 0.5, st.w / 2, st.y0 + st.load.H * 1.1 + st.lifter.H * 0.3); add(st.cx + st.d / 2 + 0.5, st.w / 2, 1); }
+    if (test === 'arm') for (const s of [this.sides.A, this.sides.B]) { const av = s.avs[0]; if (s.stance && av.home) add(av.home[0], 0, s.stance.top * av.H); }
     if (test === 'sumo') { const R = this.props.R; add(-R * 1.15, R * 0.55, 1); add(R * 1.15, R * 0.55, 1); }
     if (test === 'sprint') { const p = this.props; add(-p.course / 2 - p.dep - 1, p.laneW * 2.2, 1); add(p.course / 2 + 2, p.laneW * 2.2, 1); maxH = Math.max(maxH, Math.max(this.sides.A.H, this.sides.B.H) * 1.1); }
     if (test === 'seesaw') { const p = this.props; add(-p.arm - 0.6, p.bw, 1); add(p.arm + 0.6, p.bw, p.h0 * 2 + Math.max(this.sides.A.H, this.sides.B.H)); }
@@ -886,7 +946,8 @@ export class Stage {
     const o = this.outcome(ctx, side);
     const age = ctx.ft ?? 5;
     if (o === 'win') return { mode: 'win', age };
-    if (o === 'lose') return { mode: 'lose' };
+    // a loser who's knocked over (tug, sumo, truck) flails on the way down; everyone else is beaten and shows it
+    if (o === 'lose') return FALLS[this.match.test] && age < 0.9 ? { mode: 'lose' } : { mode: 'sad' };
     if (o === 'none') return { mode: 'scared' };
     return { mode: 'idle', face: 'grit' };
   }
@@ -989,26 +1050,37 @@ export class Stage {
     if (over) x = ctx.res.winner === 'A' ? 1 : ctx.res.winner === 'B' ? -1 : x;
     this.meter = x;
     const dq = ctx.res && ctx.res.dq;
+    // forearms: elbows on the table, fists (or paws, or a trunk tip) meet in the middle and tip toward the loser
+    const th = p.th + 0.04;
+    const ang = (dq ? 0 : x) * 1.25;
+    const sizes = [SA, SB].map((s) => clamp(s.H * (s.avs[0].kind === 'quad' ? 0.3 : 0.36), 0.1, 1.2));
+    const fl = (sizes[0] + sizes[1]) / 2;
+    const pivot = [0, th, 0];
+    const rr = p.cq != null ? Math.max(p.cq - th, 0.05) : fl * 0.55;
+    const fist = [pivot[0] + Math.sin(ang) * rr, pivot[1] + Math.cos(ang) * rr, 0];
+    // paw targets in the animal's body units, [up, forward from its root]: one on the fist, the other on its own end of the table
+    const reach = (s, av, x, y) => [y / av.H, ((x - av.home[0]) * -s.sign) / av.H];
     for (const s of [SA, SB]) {
       s.avs.forEach((av, i) => {
         let pose;
         if (ctx.ph === 'idle') pose = { mode: i === 0 ? 'ready' : 'idle' };
         else if (s.dq) pose = { mode: 'scared', face: 'dizzy' };
-        else if (ctx.ph === 'intro' || ctx.ph === 'action') pose = { mode: 'arm', k: 1 };
+        else if (ctx.ph === 'intro' || ctx.ph === 'action') pose = { mode: 'arm', k: 1, reach: av.kind === 'quad' ? reach(s, av, fist[0], fist[1]) : null, rest: av.kind === 'quad' ? reach(s, av, s.sign * p.tw * 0.6, th + 0.02) : null, paw: s.sign < 0 ? 0 : 1 };
         else pose = this.endPose(ctx, s, i);
-        this.put(av, s, av.home[0], 0, av.home[2], av.yaw, pose, ctx);
+        // a quad that sat up to wrestle stands further back (stepping there over the outro's first 0.4 s)
+        const sit = pose.mode === 'arm';
+        const back = s.stance && !sit ? s.stance.back * av.H * (ctx.ph === 'outro' ? easeOut(clamp((ctx.ft || 0) / 0.4, 0, 1)) : 1) : 0;
+        this.put(av, s, av.home[0] + s.sign * back, 0, av.home[2], av.yaw, pose, ctx);
       });
       s.spect.forEach((av) => this.put(av, s, av.home[0], 0, av.home[2], av.yaw, { mode: 'cheer' }, ctx));
     }
-    // forearms: elbows on the table, fists meet in the middle and tip toward the loser
-    const th = p.th + 0.04;
-    const ang = (dq ? 0 : x) * 1.25;
-    const sizes = [SA, SB].map((s) => clamp(s.H * 0.36, 0.18, 1.2));
-    const fl = (sizes[0] + sizes[1]) / 2;
-    const pivot = [0, th, 0];
-    const fist = [pivot[0] + Math.sin(ang) * fl * 0.55, pivot[1] + Math.cos(ang) * fl * 0.55, 0];
     for (const s of [SA, SB]) {
       if (!s.fore) continue;
+      // the prop forearm only while wrestling; before and after, the fighter's own arm (it waves, it cheers)
+      const on = !s.dq && (ctx.ph === 'intro' || ctx.ph === 'action');
+      s.fore.visible = s.fist.visible = on;
+      const arm = s.avs[0].arms && s.avs[0].arms[1];
+      if (arm && arm.sh) arm.sh.visible = !on;
       const el = [s.sign * p.tw * 0.55, th + s.foreR, 0];
       const dx = fist[0] - el[0], dy = fist[1] - el[1];
       const len = Math.hypot(dx, dy);
@@ -1173,7 +1245,7 @@ export class Stage {
         if (ctx.ph === 'idle') pose = { mode: 'idle' };
         else if (ctx.ph === 'intro') pose = { mode: ctx.k > 0.35 ? 'ready' : 'idle' };
         else if (running) pose = { mode: 'run', speed: clamp(7 + top * 0.55, 8, 24) };
-        else if (ctx.ph === 'action') pose = o === 'win' ? { mode: 'win', age: 0.5 } : o === 'lose' ? { mode: 'lose' } : { mode: 'idle' };
+        else if (ctx.ph === 'action') pose = o === 'win' ? { mode: 'win', age: 0.5 } : o === 'lose' ? { mode: 'sad' } : { mode: 'idle' };
         else pose = this.endPose(ctx, s, i);
         const sl = av.slot;
         this.put(av, s, front - sl.x - s.L / 2, 0, s.lane + sl.z, av.yaw, pose, ctx, { pitch: running ? 0.06 : 0 });
@@ -1275,6 +1347,23 @@ export class Stage {
         n.rot(tt * d.rs, tt * d.rs * 0.7, d.ph);
       }
     } else for (const n of this.confetti) n.visible = false;
+    this.animSnow(ctx);
+  }
+  animSnow(ctx) {
+    if (!this.snow.length) return;
+    const B = this.bounds, on = !this.reduced && B;
+    if (!on) { for (const n of this.snow) n.visible = false; return; }
+    // a box around the scene, scaled with it so flakes read the same on a toy car and a jumbo jet
+    const span = Math.max(16, B.maxX - B.minX + 10), k = span / 16, top = Math.max(7, B.maxH * 2.2), t = ctx.wall;
+    const eye = this.camSmooth && this.camSmooth.eye;
+    for (const n of this.snow) {
+      const d = n.d, fall = (d.y * top + t * d.sp * k) % top;
+      n.visible = true;
+      n.at(B.cx + (d.x - 0.5) * span + Math.sin(t * 0.6 + d.ph) * 0.35 * k, top - fall, -8 * k + d.z * 12 * k + Math.cos(t * 0.5 + d.ph) * 0.3 * k);
+      n.scl(0.035 * d.sz * k);
+      // none right in front of the lens (close-ups)
+      if (eye && Math.hypot(n.p[0] - eye[0], n.p[1] - eye[1], n.p[2] - eye[2]) < 1.6) n.visible = false;
+    }
   }
   sweatAt(ctx, on) {
     let i = 0;
@@ -1349,14 +1438,17 @@ export class Stage {
       sprintTx = lead - spread / 2 - Lmax * 0.5 - p.dep * 0.35;
     }
     const ext = EXT[test0];
-    if (ext && ext.follow) { const f = ext.follow.call(this, info, Lmax); if (f) { width = f.width; sprintTx = f.tx; } }
-    const depthZ = B.maxZ * 2 + 1;
-    const fit = Math.max((width / 2) / Math.tan(halfH) * (vtall ? 0.82 : tall ? 0.86 : 1.12), (B.maxH * 1.15) / Math.tan(halfV), depthZ * 1.1) + depthZ * 0.5;
-    let el = tall ? 0.38 : 0.33, yaw = 0.0, dist = fit, tx = vtall ? lerp(B.cx, 0, 0.8) : B.cx, ty = B.maxH * (tall ? 0.42 : 0.36);
+    // a set's follow window may also close in on one spot: { width, tx, ty, h, yaw } (h = the height to keep in frame)
+    let fty = null, fh = null, fyaw = null;
+    if (ext && ext.follow) { const f = ext.follow.call(this, info, Lmax); if (f) { width = f.width; sprintTx = f.tx; fty = f.ty ?? null; fh = f.h ?? null; fyaw = f.yaw ?? null; } }
+    const depthZ = fh != null ? 0.6 : B.maxZ * 2 + 1;
+    const fit = Math.max((width / 2) / Math.tan(halfH) * (vtall ? 0.82 : tall ? 0.86 : 1.12), ((fh ?? B.maxH) * 1.15) / Math.tan(halfV), depthZ * 1.1) + depthZ * 0.5;
+    let tz = 0, el = tall ? 0.38 : 0.33, yaw = 0.0, dist = fit, tx = vtall ? lerp(B.cx, 0, 0.8) : B.cx, ty = B.maxH * (tall ? 0.42 : 0.36);
     const test = this.match.test;
     el += { sumo: 0.16, arm: -0.06, lift: 0.04, truck: 0.36, charge: -0.03, tug: 0, sprint: 0.34, seesaw: 0.02 }[test] || (ext && ext.el) || 0;
     if (test === 'arm') dist *= 0.86;
     if (sprintTx !== null) tx = sprintTx;
+    if (fty !== null) ty = fty;
     if (test === 'seesaw') ty = Math.max(ty, this.props.h0 * 0.9);
     // sumo or brawl with a crowd: swing round to the smaller side (more on a phone) so the crowd doesn't wall it off
     let bias = 0;
@@ -1372,7 +1464,7 @@ export class Stage {
       yaw = lerp(fo.yaw + (fo.yaw ? 0 : 0.12 - info.k * 0.24), lerp(-0.55, -0.06, k), b); el = lerp(fo.el, lerp(el + 0.25, el, k), b);
       dist = lerp(fo.dist, dist * lerp(1.35, 0.96, k), b); tx = lerp(fo.tx, tx, b); ty = lerp(fo.ty, ty, b);
     } else if (info.ph === 'action') {
-      yaw = lerp(-0.06, 0.08, info.k); dist *= lerp(0.96, 0.86, info.k);
+      yaw = fyaw ?? lerp(-0.06, 0.08, info.k); dist *= lerp(0.96, 0.86, info.k);
       if (test === 'charge' && this.impactWall != null) { const it = info.t - this.impactWall; dist *= lerp(0.8, 1, clamp(it / 0.8, 0, 1)); }
     } else {
       const k = ease(clamp((info.ft ?? 4) / 1.6, 0, 1));
@@ -1388,12 +1480,12 @@ export class Stage {
         // then a close-up of the winners, who turn to the camera
         const c = this.reduced ? 0 : ease(clamp(((info.ft ?? 9) - 1.2) / 1.4, 0, 1));
         if (c > 0 && !NOFACE[test]) {
-          let x0 = 1e9, x1 = -1e9, y = 0;
-          for (const av of s.avs) { x0 = Math.min(x0, av.root.p[0]); x1 = Math.max(x1, av.root.p[0]); y += av.root.p[1]; }
-          y /= s.avs.length;
+          let x0 = 1e9, x1 = -1e9, y = 0, z = 0;
+          for (const av of s.avs) { x0 = Math.min(x0, av.root.p[0]); x1 = Math.max(x1, av.root.p[0]); y += av.root.p[1]; z += av.root.p[2]; }
+          y /= s.avs.length; z /= s.avs.length;
           const gw = x1 - x0 + s.L * 1.4 + 0.6;
           const cd = Math.max(gw / 2 / Math.tan(halfH), (s.H * 0.8) / Math.tan(halfV)) * 1.1;
-          tx = lerp(tx, (x0 + x1) / 2, c); ty = lerp(ty, y + s.H * 0.55, c); dist = lerp(dist, Math.min(dist, cd), c);
+          tx = lerp(tx, (x0 + x1) / 2, c); ty = lerp(ty, y + s.H * 0.55, c); tz = lerp(0, z, c); dist = lerp(dist, Math.min(dist, cd), c);
           el = lerp(el, 0.12, c); yaw = lerp(yaw, s.sign * 0.2 + Math.sin(wall * 0.25) * 0.05, c);
         }
       } else { yaw = Math.sin(wall * 0.2) * 0.1; dist *= 0.86; }
@@ -1401,8 +1493,8 @@ export class Stage {
     if (this.state === 'over') { /* keep orbiting slowly */ }
     yaw += bias;
     const shake = this.shake || 0;
-    const target = [tx + Math.sin(wall * 61) * shake, ty + Math.cos(wall * 53) * shake, 0];
-    const eye = [target[0] + Math.sin(yaw) * Math.cos(el) * dist, target[1] + Math.sin(el) * dist, Math.cos(yaw) * Math.cos(el) * dist];
+    const target = [tx + Math.sin(wall * 61) * shake, ty + Math.cos(wall * 53) * shake, tz];
+    const eye = [target[0] + Math.sin(yaw) * Math.cos(el) * dist, target[1] + Math.sin(el) * dist, tz + Math.cos(yaw) * Math.cos(el) * dist];
     const want = { eye, target, fov };
     if (!this.camSmooth || this.manual) { this.camSmooth = { eye: [...eye], target: [...target], fov }; return; }
     const c = this.camSmooth;

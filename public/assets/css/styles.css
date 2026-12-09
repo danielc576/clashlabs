@@ -170,7 +170,7 @@ main > :not(.app) { max-width: 1240px; margin-inline: auto; padding-inline: clam
 
 .controls { position: absolute; left: 50%; bottom: 1rem; transform: translateX(-50%); display: grid; justify-items: center; gap: 0.7rem; width: max-content; max-width: calc(100% - 1.5rem); transition: opacity 0.3s, transform 0.4s var(--ease); }
 body.fighting .controls, body.resulting .controls { opacity: 0; transform: translate(-50%, 30px); pointer-events: none; }
-.tests { display: grid; grid-template-columns: repeat(9, auto); gap: 0.2rem; padding: 0.3rem; border-radius: 22px; background: var(--glass); backdrop-filter: blur(12px); border: 1px solid var(--line-2); max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+.tests { display: grid; grid-template-columns: repeat(10, auto); gap: 0.2rem; padding: 0.3rem; border-radius: 22px; background: var(--glass); backdrop-filter: blur(12px); border: 1px solid var(--line-2); max-width: 100%; overflow-x: auto; scrollbar-width: none; }
 .tests::-webkit-scrollbar { display: none; }
 .test { --h: 45; flex: 0 0 auto; display: grid; justify-items: center; gap: 0.15rem; min-width: 70px; padding: 0.4rem 0.45rem 0.3rem; border-radius: 17px; font-weight: 800; font-size: 0.72rem; color: #dfe0ff; transition: background 0.2s, color 0.2s, transform 0.25s var(--spring); }
 /* each test wears a round, glossy badge in its own colour */
@@ -230,7 +230,7 @@ body.challenged .bet { animation: breathe 1.6s ease-in-out infinite; }
 .btn.gold, .btn-primary { background: var(--gold); color: var(--ink); border-color: var(--gold); box-shadow: 0 4px 0 #b88a00; }
 .btn.gold:hover, .btn-primary:hover { background: #ffe066; color: var(--ink); }
 .btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
-.r-score { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 0.3rem; width: 100%; max-width: 27rem; }
+.r-score { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 0.3rem; width: 100%; max-width: 27rem; }
 .sc { min-width: 0; height: 40px; border-radius: 12px; display: grid; place-items: center; font-size: clamp(0.95rem, 4.2vw, 1.2rem); background: rgba(255, 255, 255, 0.06); border: 2px solid transparent; position: relative; transition: transform 0.2s var(--spring); animation: pop-in 0.4s var(--spring) both; animation-delay: calc(0.4s + var(--i) * 60ms); }
 .sc:hover { transform: translateY(-3px); }
 .sc.A { background: rgba(255, 71, 87, 0.3); border-color: rgba(255, 71, 87, 0.6); }
@@ -451,7 +451,7 @@ button.law:hover, button.r-law:hover { border-color: #7ce8ff; background: rgba(2
   .hud-btn .lbl { display: none; }
   .c-tag-x { display: none; }
   .controls { width: calc(100% - 1rem); }
-  .tests { width: 100%; grid-template-columns: repeat(9, minmax(0, 1fr)); }
+  .tests { width: 100%; grid-template-columns: repeat(10, minmax(0, 1fr)); }
   .test { min-width: 0; }
   .test .fx { display: none; }
   .law { font-size: 0.7rem; padding-block: 0.12rem; }
@@ -480,6 +480,7 @@ button.law:hover, button.r-law:hover { border-color: #7ce8ff; background: rgba(2
   .daily-row .mark { display: none; }
   .daily-row .t { grid-column: 1 / -1; }
   .tests { gap: 0.1rem 0.05rem; padding: 0.25rem; grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .r-score { grid-template-columns: repeat(5, minmax(0, 1fr)); max-width: 16rem; }
   .test { padding-inline: 0; font-size: 0.6rem; letter-spacing: -0.02em; }
   .test .tn { max-width: 100%; overflow: hidden; text-overflow: clip; white-space: nowrap; }
 }
