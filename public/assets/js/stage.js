@@ -21,6 +21,26 @@ export function festive(d = new Date(), q = typeof location !== 'undefined' ? lo
   return d.getMonth() === 11 || (d.getMonth() === 0 && d.getDate() <= 6);
 }
 const FALLS = { tug: 1, sumo: 1, truck: 1 };
+// Nothing sinks into the floor: put() measures each posed body's lowest point (an analytic bound per shape, in the side's
+// frame, which sits at the origin) and lifts the body onto what it stands on. Long bodies fall onto their side, not their nose.
+const IDN = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
+const SIDEWAYS = { quad: 1, rex: 1, ant: 1, insect: 1 };
+function shapeOf(g) {
+  if (!g._lo) { const k = g.key.split(':'); g._lo = k[0] === 'blob' ? ['b', +k[1]] : k[0] === 'cyl' ? ['c', 0] : k[0] === 'torus' ? ['t', +k[1]] : ['d', 0]; }
+  return g._lo;
+}
+function lowest(n, min) {
+  if (!n.visible) return min;
+  if (n.geo && n.cast !== false) {
+    const w = n.world, sh = shapeOf(n.geo), r = Math.hypot(w[1], w[9]);
+    let ext;
+    if (sh[0] === 'b') { const l2 = Math.hypot(w[1], w[5], w[9]); ext = l2 + (Math.abs(w[1]) + Math.abs(w[5]) + Math.abs(w[9]) - l2) * (1 - sh[1]); }
+    else ext = sh[0] === 'c' ? r + 0.5 * Math.abs(w[5]) : sh[0] === 't' ? r + sh[1] * Math.hypot(w[1], w[5], w[9]) : r;
+    if (w[13] - ext < min) min = w[13] - ext;
+  }
+  for (const c of n.children) min = lowest(c, min);
+  return min;
+}
 const NOFACE = { arm: 1, lift: 1 }; // fighters bolted to a prop: don't turn them round
 // test sets loaded on demand (EXT_SRC: stage-fight.js, stage-wall.js): { build, anim, bounds, events, el, follow, cap, noFace, wide }
 const EXT = {};
@@ -644,8 +664,18 @@ export class Stage {
   finishLine(fx, laneW, arch = true) {
     for (let i = 0; i < 16; i++) for (let j = 0; j < 2; j++) this.set.add(P(BOX, (i + j) % 2 ? C.white : lin('#16161c'), MAT.unlit, fx + j * 0.18, 0.028, -laneW * 2 + (i + 0.5) * (laneW * 4 / 16), 0.09, 0.004, laneW * 2 / 16));
     if (!arch) return;
-    for (const z of [-1, 1]) this.set.add(P(CYL, C.navy, MAT.vinyl, fx, 1.6, z * laneW * 2.15, 0.08, 3.2, 0.08));
-    this.set.add(P(BOX, C.gold, MAT.vinyl, fx, 3.25, 0, 0.12, 0.18, laneW * 2.2));
+    const nodes = [P(CYL, C.navy, MAT.vinyl, fx, 1.6, -laneW * 2.15, 0.08, 3.2, 0.08), P(CYL, C.navy, MAT.vinyl, fx, 1.6, laneW * 2.15, 0.08, 3.2, 0.08), P(BOX, C.gold, MAT.vinyl, fx, 3.25, 0, 0.12, 0.18, laneW * 2.2)];
+    this.set.add(...nodes);
+    this.props.arch = { fx, w: laneW * 2.3, nodes };
+  }
+  /** The finish arch hides whenever it stands between the camera and what it looks at (the face-off and close-ups look down the lanes through it). */
+  archCheck(eye, target) {
+    const a = this.props && this.props.arch;
+    if (!a) return;
+    const dx = target[0] - eye[0], t = Math.abs(dx) > 1e-6 ? (a.fx - eye[0]) / dx : -1;
+    const y = eye[1] + (target[1] - eye[1]) * t, z = eye[2] + (target[2] - eye[2]) * t;
+    const vis = !(t > 0 && t < 1.05 && y < 3.6 && Math.abs(z) < a.w);
+    for (const n of a.nodes) n.visible = vis;
   }
 
   buildSprint(SA, SB) {
@@ -826,7 +856,9 @@ export class Stage {
       if (this.cssW) this.eng.setSize(this.cssW, this.cssH, this.dpr);
     }
   }
-  setSize(w, h) { this.cssW = w; this.cssH = h; this.eng.setSize(w, h, this.dpr); }
+  // resizing clears the canvas, and the ResizeObserver runs after this frame drew: draw again, or the arena
+  // flashes black while it grows (on phones it eases taller when a fight starts)
+  setSize(w, h) { this.cssW = w; this.cssH = h; if (this.eng.setSize(w, h, this.dpr) && !this.manual) this.frame(); }
   /** CSS px covered by UI at the top and bottom of the canvas; the camera frames the action in between. */
   setInset(top, bottom) { this.inset = { top: Math.max(0, top), bottom: Math.max(0, bottom) }; }
 
@@ -843,6 +875,7 @@ export class Stage {
     this.animateArena(wall);
     const cam = this.camSmooth;
     const B = this.bounds;
+    this.archCheck(cam.eye, cam.target);
     const env = {
       eye: cam.eye, target: cam.target, fov: cam.fov, near: 0.05, far: 300,
       sky: { top: SKY.top, bot: SKY.bot, glow: SKY.glow, glowAt: [0.5, 0.42] },
@@ -903,7 +936,7 @@ export class Stage {
         let d = Math.atan2(eye[0] - p[0], eye[2] - p[2]) - av.root.r[1];
         d = Math.atan2(Math.sin(d), Math.cos(d));
         av.root.r[1] += d * w;
-        if (!only && w > 0.5) av.pose({ t: ctx.wall + (av.ph || 0) * 0.3, phase: av.ph || 0, mode: 'ready', face: 'grit' });
+        if (!only && w > 0.5) { av.pose({ t: ctx.wall + (av.ph || 0) * 0.3, phase: av.ph || 0, mode: 'ready', face: 'grit' }); this.settle(av); }
       }
     }
   }
@@ -915,15 +948,32 @@ export class Stage {
     // side by side in lanes (races): look down the lanes from the front, so nobody hides behind the other
     const lanes = Math.abs(b.root.p[2] - a.root.p[2]) > Math.abs(b.root.p[0] - a.root.p[0]);
     const w = lanes ? Math.abs(b.root.p[2] - a.root.p[2]) + Math.max(a.W, b.W) * 1.6 + 0.5 : Math.abs(b.root.p[0] - a.root.p[0]) + Math.max(a.L, b.L) * 1.3 + 0.5;
-    const tx = lanes ? Math.max(a.root.p[0] + a.L * 0.5, b.root.p[0] + b.L * 0.5) : (a.root.p[0] + b.root.p[0]) / 2;
-    return { tx, ty: H * 0.5, dist: Math.max(w / 2 / Math.tan(halfH), (H * 0.72) / Math.tan(halfV)) * 1.05, el: 0.1, yaw: lanes ? Math.PI / 2 : 0 };
+    let tx = lanes ? Math.max(a.root.p[0] + a.L * 0.5, b.root.p[0] + b.L * 0.5) : (a.root.p[0] + b.root.p[0]) / 2;
+    const fit = (w, h) => Math.max(w / 2 / Math.tan(halfH), (h * 0.72) / Math.tan(halfV)) * 1.05;
+    const near2 = fit(w, H);
+    // a team behind the front pair: pull back (up to 2.4x) and rise, so the line-up isn't sliced by the frame edge
+    // (a phone's narrow frame cut 8 men down to 2 and a half); a crowd too big to fit reads as a mass seen from above
+    const ax = lanes ? 2 : 0;
+    let lo = 1e9, hi = -1e9, top = H;
+    for (const s of [this.sides.A, this.sides.B]) for (const av of s.avs) {
+      const e = Math.max(av.W, av.L * 0.5) * 0.65 + 0.3, p = av.root.p[ax];
+      lo = Math.min(lo, p - e); hi = Math.max(hi, p + e); top = Math.max(top, av.H + av.root.p[1]);
+    }
+    const all = (lanes ? fit(2 * Math.max(-lo, hi), top) : fit(hi - lo, top)) * 1.12, cap = near2 * 2.4, dist = Math.min(all, cap);
+    if (!lanes) {
+      const half = dist * Math.tan(halfH) / 1.05, d0 = tx - w / 2, d1 = tx + w / 2;
+      tx = clamp((lo + hi) / 2, d1 - half, d0 + half);
+    }
+    return { tx, ty: H * 0.5, dist, el: 0.1 + 0.32 * clamp((all / near2 - 1) / 1.5, 0, 1), yaw: lanes ? Math.PI / 2 : 0 };
   }
 
   /** Common: place an avatar at home + offset, set pose, apply spawn drop. */
   put(av, side, x, y, z, yaw, pose, ctx, extra = {}) {
     av.root.at(x, y, z);
     av.root.r[1] = yaw;
-    av.root.r[0] = extra.pitch || 0; av.root.r[2] = extra.roll || 0;
+    let pitch = extra.pitch || 0, roll = extra.roll || 0;
+    if (extra.fall && SIDEWAYS[av.kind]) { roll = pitch + roll * 0.3; pitch = 0; if (Math.abs(roll) > 1.5) roll = Math.sign(roll) * 1.5; }
+    av.root.r[0] = pitch; av.root.r[2] = roll;
     if (this.spawnSides && this.spawnSides[side.key] && ctx.ph === 'idle') {
       const dt = ctx.wall - this.spawnAt - (av.idx || 0) * 0.018;
       if (dt < 0) { av.root.visible = false; return; }
@@ -934,6 +984,15 @@ export class Stage {
       av.root.s[1] = sq; av.root.s[0] = av.root.s[2] = 2 - sq;
     } else { av.root.visible = true; av.root.s[0] = av.root.s[1] = av.root.s[2] = 1; }
     av.pose({ t: ctx.wall + (av.ph || 0) * 0.3, phase: av.ph || 0, ...pose });
+    av._g = extra.free ? null : extra.ground ?? 0;
+    this.settle(av);
+  }
+  /** Lift a posed body so nothing is below what it stands on (av._g, from put); call it again after re-posing a body. */
+  settle(av) {
+    if (av._g == null) return;
+    updateWorld(av.root, IDN);
+    const lo = lowest(av.root, 1e9) - (av._g - 0.015 * av.H);
+    if (lo < 0) av.root.p[1] -= lo;
   }
 
   outcome(ctx, side) {
@@ -973,7 +1032,7 @@ export class Stage {
           dx = -s.sign * easeOut(clamp(tt / 0.6, 0, 1)) * s.L * 0.4;
         }
         if (ctx.ph === 'action' && s === (x > 0.03 ? SB : x < -0.03 ? SA : null)) pose.face = 'scared';
-        this.put(av, s, av.home[0] + shift + dx, 0, av.home[2], av.yaw, pose, ctx, { pitch });
+        this.put(av, s, av.home[0] + shift + dx, 0, av.home[2], av.yaw, pose, ctx, { pitch, fall: true });
       });
     }
     // ropes: one per column, from the last unit through each unit's grip to the shared centre knot
@@ -1034,7 +1093,8 @@ export class Stage {
           if (Math.abs(X) > p.R * 1.18) y = Math.max(0, p.h - clamp((tt - 0.45) / 0.25, 0, 1) * p.h);
           pitch = -clamp((tt - 0.3) / 0.4, 0, 1) * 1.5;
         }
-        this.put(av, s, X, y, av.home[2], av.yaw, pose, ctx, { pitch, roll });
+        // on the ring the floor is its top (p.h); off it, the ground
+        this.put(av, s, X, y, av.home[2], av.yaw, pose, ctx, { pitch, roll, fall: true, ground: Math.abs(X) < p.R * 1.18 ? p.h : 0 });
       });
       s.spect.forEach((av) => this.put(av, s, av.home[0], 0, av.home[2], av.yaw, { mode: over && this.outcome(ctx, s) === 'win' ? 'win' : 'cheer', age: 9 }, ctx));
     }
@@ -1158,7 +1218,7 @@ export class Stage {
         else if (ctx.ph === 'intro') pose = { mode: ctx.k > 0.5 ? 'push' : 'ready' };
         else if (ctx.ph === 'action') pose = moving ? { mode: 'push', k: 1, face: 'grit' } : stuck ? { mode: 'push', k: 1, face: 'grit' } : { mode: 'idle', face: 'happy' };
         else pose = o === 'win' ? { mode: 'win', age: ctx.ft } : o === 'lose' ? { mode: 'lose' } : { mode: 'idle' };
-        this.put(av, s, X, 0, s.lane.z + av.homeRel[1], av.yaw, pose, ctx, { pitch: over && o === 'lose' ? clamp((ctx.ft ?? 5) / 0.5, 0, 1) * 1.3 : 0 });
+        this.put(av, s, X, 0, s.lane.z + av.homeRel[1], av.yaw, pose, ctx, { pitch: over && o === 'lose' ? clamp((ctx.ft ?? 5) / 0.5, 0, 1) * 1.3 : 0, fall: true });
       });
       // ropes from the hitch to the back of the team
       updateWorld(s.node);
@@ -1199,11 +1259,13 @@ export class Stage {
           const { dx, dy } = bounce(tt, v0, vy);
           X += s.sign * dx * Math.max(0.4, Math.min(1.6, s.H));
           y = dy * Math.max(0.3, Math.min(1.2, s.H * 0.6));
-          pitch = -Math.min(tt * 6 * power, 1.4 + r() * 2);
-          roll = (r() - 0.5) * Math.min(tt * 4, 2);
-          pose = { mode: 'lose' };
+          // spins back and lands flat: on its back, or after more than half a turn on its front (never on its head)
+          const spin = 1.4 + r() * 2, rest = spin < 2.4 ? Math.PI / 2 : Math.PI * 1.5;
+          pitch = -Math.min(tt * 6 * power, rest);
+          roll = (r() - 0.5) * Math.min(tt * 4, 0.6);
+          pose = tt < 1.2 ? { mode: 'lose' } : { mode: 'sad', face: 'dizzy' };
         }
-        this.put(av, s, X, y, av.home[2], av.yaw, pose, ctx, { pitch, roll });
+        this.put(av, s, X, y, av.home[2], av.yaw, pose, ctx, { pitch, roll, fall: true });
       });
       if (ctx.ph === 'action' && !hit) this.dustAt(s, ctx, 1.0);
     }
@@ -1477,8 +1539,8 @@ export class Stage {
         if (test !== 'sprint') tx = lerp(tx, lerp((wx + ox) / 2, wx, 0.4), k);
         yaw = lerp(0.08, s.sign * 0.3, k) + Math.sin(wall * 0.25) * 0.05;
         dist *= lerp(0.86, s.avs.length > 6 ? 0.92 : 0.8, k);
-        // then a close-up of the winners, who turn to the camera
-        const c = this.reduced ? 0 : ease(clamp(((info.ft ?? 9) - 1.2) / 1.4, 0, 1));
+        // then a close-up of the winners, who turn to the camera (straight away for a tiny winner, who'd be lost in the wide shot)
+        const c = this.reduced ? 0 : s.H < 0.6 && s.avs.length < 3 ? 1 : ease(clamp(((info.ft ?? 9) - 1.2) / 1.4, 0, 1));
         if (c > 0 && !NOFACE[test]) {
           let x0 = 1e9, x1 = -1e9, y = 0, z = 0;
           for (const av of s.avs) { x0 = Math.min(x0, av.root.p[0]); x1 = Math.max(x1, av.root.p[0]); y += av.root.p[1]; z += av.root.p[2]; }

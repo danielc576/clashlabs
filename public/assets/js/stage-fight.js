@@ -163,7 +163,7 @@ const brawl = {
           if (cy.u > 0.48 && cy.u < 0.56 && i === s.ko[0]) flashAt = [x + toward * (av.L * 0.5 + p.f * 0.8), av.H * (cy.mv === 'kick' ? 0.45 : 0.62), z];
         }
         this.put(av, s, x, y, z, av.yaw, pose, ctx, { pitch, roll });
-        if (cy) strike(av, s, cy);
+        if (cy) { strike(av, s, cy); this.settle(av); }
       });
     }
     // the impact flash

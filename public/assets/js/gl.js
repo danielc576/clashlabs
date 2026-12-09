@@ -339,8 +339,10 @@ export class Engine {
   }
   setSize(w, h, dpr = 1) {
     const W = Math.max(1, Math.round(w * dpr)), H = Math.max(1, Math.round(h * dpr));
-    if (this.canvas.width !== W || this.canvas.height !== H) { this.canvas.width = W; this.canvas.height = H; }
+    const grew = this.canvas.width !== W || this.canvas.height !== H;
+    if (grew) { this.canvas.width = W; this.canvas.height = H; }
     this.w = W; this.h = H; this.cssW = w; this.cssH = h;
+    return grew;
   }
   _gpu(geo) {
     let g = this.gpu.get(geo.id);
