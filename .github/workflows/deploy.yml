@@ -59,7 +59,7 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
 
       # IndexNow: tells Bing (and the engines built on it: DuckDuckGo, Yahoo, ChatGPT search), Yandex,
       # Seznam and Naver about every URL in the sitemap. public/<KEY>.txt proves we own the site.
