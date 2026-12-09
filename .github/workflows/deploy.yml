@@ -60,3 +60,18 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v4
+
+      # IndexNow: tells Bing (and the engines built on it: DuckDuckGo, Yahoo, ChatGPT search), Yandex,
+      # Seznam and Naver about every URL in the sitemap. public/<KEY>.txt proves we own the site.
+      - name: Ping IndexNow
+        continue-on-error: true
+        env:
+          SITE_URL: ${{ vars.SITE_URL || 'https://clashlabs.io/' }}
+          KEY: 134c609eea96e283e9c3e7678dff152b
+        run: |
+          host=$(echo "$SITE_URL" | sed -E 's#https?://([^/]+).*#\1#')
+          sleep 60
+          curl -fsS "${SITE_URL}sitemap.xml" | grep -o '<loc>[^<]*' | sed 's/<loc>//' | head -n 10000 \
+            | jq -R . | jq -s --arg h "$host" --arg k "$KEY" --arg loc "${SITE_URL}${KEY}.txt" '{host:$h,key:$k,keyLocation:$loc,urlList:.}' > indexnow.json
+          echo "$(jq '.urlList|length' indexnow.json) URLs"
+          curl -sS -o /dev/null -w 'IndexNow: HTTP %{http_code}\n' -H 'Content-Type: application/json; charset=utf-8' --data @indexnow.json https://api.indexnow.org/indexnow

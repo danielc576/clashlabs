@@ -1,6 +1,7 @@
 # generated at build time (the deploy workflow regenerates them)
 public/vs/
 public/rankings/
+public/how-many-*/
 public/about.html
 public/methodology.html
 public/privacy.html

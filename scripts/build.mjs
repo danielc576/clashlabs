@@ -162,6 +162,7 @@ function vsPage(a, b) {
   <div class="facts"><p class="fact"><b>${esc(a.name)}</b>${esc(a.fact)}</p><p class="fact"><b>${esc(b.name)}</b>${esc(b.fact)}</p></div>
   <h2>Frequently asked</h2>
   <div class="faq">${faq.map(([q, ans]) => `<details><summary>${esc(q)}</summary><p>${esc(ans)}</p></details>`).join('')}</div>
+  ${questionFor(a, b) ? `<p><a class="more" href="../../${questionFor(a, b).slug}/">${esc(qTitle(questionFor(a, b)))} →</a></p>` : ''}
   <h2>More matchups</h2>
   <ul class="popular">${related(a, b)}${related(b, a)}</ul>
   <p><a class="more" href="../../rankings/">Strength rankings for all ${ROSTER.length} contestants →</a> · <a class="more" href="../../methodology.html">How the physics works →</a></p>
@@ -186,6 +187,91 @@ function vsPage(a, b) {
   html = html.replace(/href="\.\.\/\.\.\/\?a=/g, 'href="?a=');
   return { slug, html, urlPath };
 }
+// ------------------------------------------------------------------ question pages (/how-many-men-to-beat-a-gorilla/)
+// One per question people type into search ("how many men to beat a gorilla", "how many chickens to beat a lion"),
+// answered from the model: the brawl's tipping point first, then every other test.
+const NOUN = { gorilla: 'gorilla', chimp: 'chimp', grizzly: 'grizzly bear', polarbear: 'polar bear', lion: 'lion', tiger: 'tiger', hippo: 'hippo', elephant: 'elephant', trex: 'T. rex', kangaroo: 'kangaroo', man: 'man', bull: 'bull', rhino: 'rhino', wolf: 'wolf', dog: 'dog' };
+const QUESTIONS = [
+  ['man', 'gorilla'], ['man', 'chimp'], ['man', 'grizzly'], ['man', 'polarbear'], ['man', 'lion'], ['man', 'tiger'], ['man', 'hippo'], ['man', 'elephant'], ['man', 'trex'], ['man', 'kangaroo'],
+  ['chicken', 'man'], ['chicken', 'wolf'], ['chicken', 'lion'], ['chicken', 'elephant'], ['chicken', 'trex'],
+  ['ant', 'man', 'human'], ['ant', 'elephant'], ['kid', 'man'], ['cat', 'dog'], ['dog', 'grizzly', 'bear']
+].map(([a, b, noun]) => {
+  const n = noun || NOUN[b] || low(byId[b].short), an = /^[aeiou]/i.test(n) ? 'an' : 'a';
+  const ap = low(byId[a].plural === 'House Cats' ? 'Cats' : byId[a].plural);
+  return { a: byId[a], b: byId[b], n, an, ap, slug: `how-many-${ap}-to-beat-${an}-${n.toLowerCase().replace(/[^a-z]+/g, '-').replace(/-$/, '')}` };
+});
+function low(s) { return s.replace(/^[A-Z](?![A-Z.])/, (c) => c.toLowerCase()); }
+const questionFor = (a, b) => QUESTIONS.find((q) => (q.a === a && q.b === b) || (q.a === b && q.b === a));
+const qTitle = (q) => `How many ${q.ap} to beat ${q.an} ${q.n}?`;
+
+function questionPage(q) {
+  const { a, b, n, an, ap } = q;
+  const big = a.id === 'ant' ? 1e6 : 100;
+  const rows = P.TESTS.map((t) => ({ t, tp: P.tippingPoint(t.id, a, b, 1) }));
+  const brawl = rows.find((x) => x.t.id === 'brawl');
+  const lead = brawl.tp.n ? brawl : rows.find((x) => x.t.id === 'tug');
+  const N = lead.tp.n;
+  const fight = P.resolve(lead.t.id, { e: a, n: N }, { e: b, n: 1 });
+  const ex = P.explain(fight);
+  const bigR = P.resolve('brawl', { e: a, n: big }, { e: b, n: 1 });
+  const oneR = P.resolve('brawl', { e: a, n: 1 }, { e: b, n: 1 });
+  const watch = (na, t) => `?a=${a.id}&amp;na=${na}&amp;b=${b.id}&amp;nb=1&amp;t=${t}#lab`;
+  const yes = (r) => (r.winner === 'A' ? 'Yes.' : r.winner === 'B' ? 'No.' : 'It’s a draw.');
+  const nOf = (k) => `${P.fmtInt(k)} ${k === 1 ? low(a.short) : ap}`;
+  const answer = lead === brawl
+    ? `${P.fmtInt(N)} ${N === 1 ? low(a.short) : ap} in a fight. ${N < 1e4 ? `With ${P.fmtInt(N - 1)}` : 'With any fewer'}, the ${n} still wins.`
+    : `No number of ${ap} can beat ${an} ${n} in a fight: ${P.tippingSentence('brawl', a, b, 1, brawl.tp).replace(/^No number of [^:]+: /, '')} In a tug of war, ${P.fmtInt(N)} do it.`;
+  const faq = [
+    [`How many ${ap} would it take to beat ${an} ${n}?`, `${answer} ${rows.filter((x) => x !== lead && x !== brawl).map((x) => P.tippingSentence(x.t.id, a, b, 1, x.tp)).join(' ')}`],
+    [`Could ${P.fmtInt(big)} ${ap} beat ${an} ${n}?`, `${yes(bigR)} ${P.explain(bigR).verdict}`],
+    [`Could one ${low(a.short)} beat ${an} ${n}?`, `${yes(oneR)} ${P.explain(oneR).verdict}`],
+    [`Is this real science?`, `It is a physics model, not a guess: forces from body mass, grip and muscle, strike energy from E = F·d, damage capped by what a body can take, and how many attackers fit around a target. The numbers come from published measurements; the methodology page lists them and what the model leaves out.`]
+  ];
+  const title = a.id === 'man' && b.id === 'gorilla' ? '100 Men vs 1 Gorilla: How Many Men Does It Take? | ClashLabs' : `How Many ${a.plural === 'House Cats' ? 'Cats' : a.plural} to Beat ${an === 'an' ? 'an' : 'a'} ${n.replace(/\b[a-z]/g, (c) => c.toUpperCase())}? | ClashLabs`;
+  const desc = `${answer} Watch it play out in a physics simulator, then try ${P.fmtInt(big)} ${ap}, tug of war, sumo, arm wrestling and 7 more tests.`.slice(0, 300);
+  const urlPath = `${q.slug}/`;
+  const others = QUESTIONS.filter((x) => x !== q).map((x) => `<li><a href="${x.slug}/">${esc(qTitle(x))}</a></li>`).join('');
+  const hero = `<section class="hero">
+  <p class="kicker"><a href="./">ClashLabs</a> › Questions</p>
+  <h1>How many ${esc(ap)} does it take to beat ${an} <span class="hl">${esc(n)}</span>?</h1>
+  <p class="lede"><b>${esc(answer)}</b> The simulator below is set to ${esc(nOf(a.id === 'man' && b.id === 'gorilla' ? 100 : N))} vs 1 ${esc(n)}: hit FIGHT, change the numbers or pick another test.</p>
+</section>`;
+  const content = `<section class="content">
+  <h2>The short answer: ${esc(nOf(N))}</h2>
+  <p>${esc(ex.verdict)}</p>
+  <ul>${ex.why.slice(0, 5).map((s) => `<li>${esc(s)}</li>`).join('')}</ul>
+  <p><a class="more" href="${watch(N, lead.t.id)}">▶ Watch ${esc(nOf(N))} vs 1 ${esc(n)}</a> · <a class="more" href="${watch(big, 'brawl')}">▶ Watch ${esc(nOf(big))}</a></p>
+  <h2>How many ${esc(ap)} it takes, test by test</h2>
+  <div class="table-scroll"><table class="vs-table">
+    <thead><tr><th scope="col">Test</th><th scope="col">${esc(a.plural)} needed to beat 1 ${esc(n)}</th><th scope="col">Why</th></tr></thead>
+    <tbody>${rows.map((x) => `<tr><th scope="row"><a href="${watch(x.tp.n || 1, x.t.id)}">${x.t.emoji} ${esc(x.t.name)}</a></th><td>${esc(tpCell(x.tp))}</td><td>${esc(P.tippingSentence(x.t.id, a, b, 1, x.tp))}</td></tr>`).join('\n')}</tbody>
+  </table></div>
+  <h2>Frequently asked</h2>
+  <div class="faq">${faq.map(([qq, ans]) => `<details><summary>${esc(qq)}</summary><p>${esc(ans)}</p></details>`).join('')}</div>
+  <p><a class="more" href="vs/${slugOf(a, b)}/">${esc(nm(a))} vs ${esc(nm(b))}: every test one-on-one →</a> · <a class="more" href="methodology.html">How the physics works →</a></p>
+  <h2>More questions</h2>
+  <ul class="popular">${others}</ul>
+</section>`;
+  const jsonld = `<script type="application/ld+json">${JSON.stringify({
+    '@context': 'https://schema.org',
+    '@graph': [
+      { '@type': 'BreadcrumbList', itemListElement: [
+        { '@type': 'ListItem', position: 1, name: 'ClashLabs', ...(HTTPS ? { item: SITE_URL } : {}) },
+        { '@type': 'ListItem', position: 2, name: qTitle(q), ...(HTTPS ? { item: abs(urlPath) } : {}) }] },
+      { '@type': 'FAQPage', mainEntity: faq.map(([qq, ans]) => ({ '@type': 'Question', name: qq, acceptedAnswer: { '@type': 'Answer', text: ans } })) }
+    ]
+  }).replace(/</g, '\\u003c')}</script>`;
+  const na = a.id === 'man' && b.id === 'gorilla' ? 100 : N;
+  let html = template;
+  html = replaceBlock(html, 'META', headMeta({ title, desc, urlPath }));
+  html = replaceBlock(html, 'HERO', hero);
+  html = replaceBlock(html, 'CONTENT', content);
+  html = replaceBlock(html, 'JSONLD', jsonld);
+  html = html.replace('<body data-preset="">', `<body data-preset="a=${a.id}&amp;na=${na}&amp;b=${b.id}&amp;nb=1&amp;t=${lead.t.id}">`);
+  html = withAbsoluteOg(rebase(html, 1)).replace(/href="\.\.\/\?a=/g, 'href="?a=');
+  return { slug: q.slug, html, urlPath };
+}
+
 const POPULAR = ['man', 'gorilla', 'chicken', 'wolf', 'elephant', 'trex', 'lion', 'tiger', 'grizzly', 'kid', 'ant', 'horse', 'sumo', 'mma', 'cat', 'dog', 'hippo', 'cheetah', 'panda', 'chimp', 'goose', 'ostrich', 'lineman'];
 function popularity(e) { const i = POPULAR.indexOf(e.id); return i < 0 ? 0 : POPULAR.length - i; }
 
@@ -211,6 +297,8 @@ function rankingsPage() {
   <p class="lede" style="margin:0">All ${ROSTER.length} contestants against each other, one-on-one, in every test: ${pairs.length.toLocaleString('en-US')} matchups × ${NT} tests. The ranking counts wins. Bigger usually wins, but grip, teamwork, space and stamina cause plenty of upsets.</p>
   <h2>How many does it take?</h2>
   <ul>${facts}</ul>
+  <h2>Popular questions</h2>
+  <ul class="popular">${QUESTIONS.map((q) => `<li><a href="${q.slug}/">${esc(qTitle(q))}</a></li>`).join('')}</ul>
   <div class="rank-grid">${sections.join('\n')}</div>
 </div>`;
   return shell({ title: `Strength Rankings: ${ROSTER.length} Animals & Humans, ${NT} Tests | ClashLabs`, desc: `Who is strongest? ${ROSTER.length} animals, humans and athletes ranked across a fight, tug of war, sumo, arm wrestling, lifting, truck pull, head-on charge, a 100 m sprint and a giant seesaw, using physics.`, urlPath: 'rankings/', body, depth: 1 });
@@ -268,6 +356,13 @@ for (const [a, b] of pairs) {
   await writeFile(path.join(PUB, 'vs', p.slug, 'index.html'), p.html);
   urls.push({ loc: p.urlPath, pri: popularity(a) && popularity(b) ? '0.7' : '0.5' });
   n++;
+}
+for (const q of QUESTIONS) {
+  const p = questionPage(q);
+  await rm(path.join(PUB, p.slug), { recursive: true, force: true });
+  await mkdir(path.join(PUB, p.slug), { recursive: true });
+  await writeFile(path.join(PUB, p.slug, 'index.html'), p.html);
+  urls.push({ loc: p.urlPath, pri: '0.8' });
 }
 await mkdir(path.join(PUB, 'rankings'), { recursive: true });
 await writeFile(path.join(PUB, 'rankings', 'index.html'), rankingsPage());

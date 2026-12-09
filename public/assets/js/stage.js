@@ -959,12 +959,16 @@ export class Stage {
       const e = Math.max(av.W, av.L * 0.5) * 0.65 + 0.3, p = av.root.p[ax];
       lo = Math.min(lo, p - e); hi = Math.max(hi, p + e); top = Math.max(top, av.H + av.root.p[1]);
     }
-    const all = (lanes ? fit(2 * Math.max(-lo, hi), top) : fit(hi - lo, top)) * 1.12, cap = near2 * 2.4, dist = Math.min(all, cap);
+    const all = (lanes ? fit(2 * Math.max(-lo, hi), top) : fit(hi - lo, top)) * 1.12, cap = near2 * 2.4;
+    let dist = Math.min(all, cap);
     if (!lanes) {
       const half = dist * Math.tan(halfH) / 1.05, d0 = tx - w / 2, d1 = tx + w / 2;
       tx = clamp((lo + hi) / 2, d1 - half, d0 + half);
     }
-    return { tx, ty: H * 0.5, dist, el: 0.1 + 0.32 * clamp((all / near2 - 1) / 1.5, 0, 1), yaw: lanes ? Math.PI / 2 : 0 };
+    const el = 0.1 + 0.32 * clamp((all / near2 - 1) / 1.5, 0, 1);
+    // the wall run's walls stand in front of the start line: keep the eye short of their foot (x = 0)
+    if (lanes && this.match.test === 'wall') dist = Math.min(dist, (-0.6 - tx) / Math.cos(el));
+    return { tx, ty: H * 0.5, dist, el, yaw: lanes ? Math.PI / 2 : 0 };
   }
 
   /** Common: place an avatar at home + offset, set pose, apply spawn drop. */
@@ -1557,6 +1561,9 @@ export class Stage {
     const shake = this.shake || 0;
     const target = [tx + Math.sin(wall * 61) * shake, ty + Math.cos(wall * 53) * shake, tz];
     const eye = [target[0] + Math.sin(yaw) * Math.cos(el) * dist, target[1] + Math.sin(el) * dist, tz + Math.cos(yaw) * Math.cos(el) * dist];
+    // the wall run's intro swings round from in front of the start line: keep the eye out of the walls
+    // (a limit that grows with the distance from their sides, so the path bends instead of jumping)
+    if (test === 'wall' && info.ph === 'intro') eye[0] = Math.min(eye[0], -0.6 + 3 * Math.max(0, Math.abs(eye[2]) - this.props.laneW * 2 - 0.4));
     const want = { eye, target, fov };
     if (!this.camSmooth || this.manual) { this.camSmooth = { eye: [...eye], target: [...target], fov }; return; }
     const c = this.camSmooth;
