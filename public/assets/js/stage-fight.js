@@ -6,7 +6,7 @@
 import { extendStage, kit, INTRO } from './stage.js';
 
 const { C, P, BOX, CYL, clamp, lerp, ease, MAT, lin } = kit();
-const CANVAS = lin('#e9e2d2'), APRON = lin('#262a5c'), ROPE = lin('#f4f4f8');
+const CANVAS = lin('#3a4290'), APRON = lin('#262a5c'), ROPE = lin('#f4f4f8');
 const HALF_PI = Math.PI / 2;
 const isOver = (st, ctx) => ctx.ph === 'outro' || st.state === 'over';
 /** Static decoration: composed once. */
