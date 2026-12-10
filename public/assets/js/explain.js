@@ -192,8 +192,8 @@ export function explain(res) {
         if (th) why.push(`A throw lets gravity do the work: ${fmtMass(o.e.mass)} falling ${sig(th.d, 2)} m is ${fmtJ(th.fall)} (E = m·g·h)${th.k > 1 ? `, but it takes ${fmtInt(th.k)} ${low(s.e.plural)} together to beat its ${fmtForce(th.hold)} grip on the ground` : ''}.`);
         if (m.engaged < s.n) why.push(`Only ${fmtInt(m.ring)} ${low(s.e.plural)} fit around ${o.n === 1 ? `the ${low(o.e.short)}` : `each ${low(o.e.short)}`} at once, so the other ${fmtInt(s.n - m.engaged)} wait their turn.`);
         if (sharpness(s.e) > 1) why.push(`${s.e.weapon || 'Claws and teeth'}: ${who(s)} ${s.n === 1 ? 'puts' : 'put'} the force on a tiny area, so the pressure (P = F/A) is far higher and every hit counts ${fmtRatio(sharpness(s.e))} (an estimate).`);
-        if (s.e.skill > 1) why.push(`Training: ${who(s)} ${s.n === 1 ? 'lands' : 'land'} and ${s.n === 1 ? 'dodges' : 'dodge'} ${fmtRatio(s.e.skill)} as well as an untrained fighter of the same speed (an estimate).`);
-        if (armour(s.e) < 1) why.push(`Plate armour spreads every hit over a bigger area, so ${who(s)} ${s.n === 1 ? 'takes' : 'take'} only ${fmtPct(armour(s.e))} of the damage.`);
+        if (s.e.skill > 1) why.push(`${s.e.cat === 'fighters' || s.e.id === 'kangaroo' ? 'Training' : 'Ferocity'}: ${who(s)} ${s.n === 1 ? 'lands' : 'land'} and ${s.n === 1 ? 'dodges' : 'dodge'} ${fmtRatio(s.e.skill)} as well as an untrained fighter of the same speed (an estimate).`);
+        if (armour(s.e) < 1) why.push(`${s.e.hide ? `${s.n === 1 ? 'Its' : 'Their'} ${s.e.hideName || 'thick hide'}` : 'Plate armour'} spreads every hit over a bigger area, so ${who(s)} ${s.n === 1 ? 'takes' : 'take'} only ${fmtPct(armour(s.e))} of the damage.`);
       });
       why.push(`Toughness: ${one(A)} goes down after about ${fmtJ(r.A.hp)} of hits${A.e === B.e ? '' : `, ${one(B)} after ${fmtJ(r.B.hp)}`}. That's about 25 J per kg for a man, more for thicker bodies.`);
       teamLine(A, r.A); teamLine(B, r.B);

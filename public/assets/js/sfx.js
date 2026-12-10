@@ -115,7 +115,7 @@ const VOICE = {
   gladiator: ['man', 0.92], firefighter: ['man', 0.95], chicken: ['hen'], goose: ['goose'], cat: ['cat'], dog: ['dog'], penguin: ['penguin'],
   wolf: ['wolf'], chimp: ['chimp'], gorilla: ['gorilla'], lion: ['tiger', 0.86], tiger: ['tiger'], cheetah: ['hiss', 0.92], grizzly: ['bear'],
   polarbear: ['bear', 0.9], panda: ['goat', 0.82], horse: ['horse'], bull: ['bull'], hippo: ['bear', 0.72], rhino: ['bull', 0.7],
-  elephant: ['elephant'], trex: ['tiger', 0.56]
+  elephant: ['elephant'], trex: ['tiger', 0.56], mammoth: ['elephant', 0.82], jaguar: ['tiger', 1.08], croc: ['hiss', 0.62], honeybadger: ['hiss', 1.2]
 };
 const HUMAN = ['toddler', 'kid', 'grandma', 'woman', 'man', 'gymbro', 'mma', 'lineman', 'sumo', 'strongman', 'viking', 'knight', 'ninja', 'gladiator', 'firefighter'];
 const HURT = { chicken: 'henfright' };

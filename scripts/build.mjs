@@ -190,17 +190,20 @@ function vsPage(a, b) {
 // ------------------------------------------------------------------ question pages (/how-many-men-to-beat-a-gorilla/)
 // One per question people type into search ("how many men to beat a gorilla", "how many chickens to beat a lion"),
 // answered from the model: the brawl's tipping point first, then every other test.
-const NOUN = { gorilla: 'gorilla', chimp: 'chimp', grizzly: 'grizzly bear', polarbear: 'polar bear', lion: 'lion', tiger: 'tiger', hippo: 'hippo', elephant: 'elephant', trex: 'T. rex', kangaroo: 'kangaroo', man: 'man', mma: 'MMA fighter', bull: 'bull', rhino: 'rhino', wolf: 'wolf', dog: 'dog' };
+const NOUN = { gorilla: 'gorilla', chimp: 'chimp', grizzly: 'grizzly bear', polarbear: 'polar bear', lion: 'lion', tiger: 'tiger', hippo: 'hippo', elephant: 'elephant', trex: 'T. rex', kangaroo: 'kangaroo', man: 'man', mma: 'MMA fighter', bull: 'bull', rhino: 'rhino', wolf: 'wolf', dog: 'dog', croc: 'crocodile', jaguar: 'jaguar', mammoth: 'woolly mammoth' };
 const QUESTIONS = [
   ['man', 'gorilla'], ['man', 'chimp'], ['man', 'grizzly'], ['man', 'polarbear'], ['man', 'lion'], ['man', 'tiger'], ['man', 'hippo'], ['man', 'elephant'], ['man', 'trex'], ['man', 'kangaroo'],
   ['chicken', 'man'], ['chicken', 'wolf'], ['chicken', 'lion'], ['chicken', 'elephant'], ['chicken', 'trex'],
   ['ant', 'man', 'human'], ['ant', 'elephant'], ['kid', 'man'], ['cat', 'dog'], ['dog', 'grizzly', 'bear'],
   // trending in Dec 2026: animal swarms vs a giant ("20 tigers vs an elephant"), "how many kids to beat a fighter", historical warriors
-  ['tiger', 'elephant'], ['lion', 'elephant'], ['kid', 'mma'], ['man', 'mma'], ['knight', 'gorilla']
+  ['tiger', 'elephant'], ['lion', 'elephant'], ['kid', 'mma'], ['man', 'mma'], ['knight', 'gorilla'],
+  // the trending animals added in Dec 2026 (Google autocomplete: "how many honey badgers to kill a lion", "… a grizzly bear",
+  // "how many humans to beat a crocodile")
+  ['honeybadger', 'lion'], ['honeybadger', 'grizzly'], ['man', 'croc'], ['man', 'jaguar'], ['man', 'mammoth']
 ].map(([a, b, noun]) => {
   const n = noun || NOUN[b] || low(byId[b].short), an = /^([aeiou]|MMA)/i.test(n) ? 'an' : 'a';
-  const ap = low(byId[a].plural === 'House Cats' ? 'Cats' : byId[a].plural);
-  return { a: byId[a], b: byId[b], n, an, ap, slug: `how-many-${ap}-to-beat-${an}-${n.toLowerCase().replace(/[^a-z]+/g, '-').replace(/-$/, '')}` };
+  const ap = { cat: 'cats', honeybadger: 'honey badgers' }[a] || low(byId[a].plural);
+  return { a: byId[a], b: byId[b], n, an, ap, slug: `how-many-${ap.replace(/ /g, '-')}-to-beat-${an}-${n.toLowerCase().replace(/[^a-z]+/g, '-').replace(/-$/, '')}` };
 });
 function low(s) { return s.replace(/^[A-Z](?![A-Z.])/, (c) => c.toLowerCase()); }
 const questionFor = (a, b) => QUESTIONS.find((q) => (q.a === a && q.b === b) || (q.a === b && q.b === a));

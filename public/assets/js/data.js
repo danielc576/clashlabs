@@ -14,13 +14,14 @@
  *        team    coordination 0..1 (drives the group-effort loss; 1 = perfect teamwork)
  *        stam    share of peak force still available after ~20 s of max effort, 0..1
  *        limb    what it would arm-wrestle with: hand | paw | trunk | tiny | wing | hoof | stump | flipper | none
- *        skill   fighting technique for the brawl, × how often hits land and miss (default 1; trained fighters, an estimate)
+ *        skill   fighting technique for the brawl, × how often hits land and miss (default 1; trained fighters, and the honey badger's ferocity; an estimate)
  *        sleigh  pulls Santa's sleigh at the truck pull, on snow, instead of the usual vehicle (the reindeer)
  *        hook    claws that catch an edge (the wall run's lip): cats and bears; hands and trunks always can
  *        cling   sticky feet: walks straight up the wall (the ant)
  *        burst   seconds a sprinter holds top speed before it starts to tire (default 8; ambush hunters less)
  *        sharp   brawl damage × for a weapon that puts the force on a small area (P = F/A): default 1.5 for claws and teeth;
  *                set for horns and tusks, with `weapon` (its name in the explanation) and `move` (the name of its attack)
+ *        hide    share of brawl damage that gets through thick skin or bony plates (default 1; plate armour 0.5), with `hideName`
  * Masses for armoured fighters include their kit. Strength multipliers are estimates calibrated against
  * published measurements where they exist (see methodology.html); `est: true` marks especially uncertain ones.
  */
@@ -134,6 +135,14 @@ export const ROSTER = [
     mu: 0.5, pull: 0.6, push: 0.7, armF: 0, lift: 0.3, pw: 2, spd: 2.5, team: 0.92, stam: 0.75,
     fact: 'Emperor penguins survive the Antarctic winter by huddling in thousands. The best team players in the lab.',
     look: { type: 'penguin', species: 'penguin', body: '#1c2233', belly: '#f7f7f2', beak: '#ff9f1c', legs: '#ff9f1c', accent: '#ffc233' } },
+  { id: 'honeybadger', skill: 1.5, hook: true, hide: 0.7, hideName: 'loose 6 mm hide', name: 'Honey Badger', plural: 'Honey Badgers', cat: 'critters', mass: 9, h: 0.3, len: 0.75, wid: 0.2, legs: 4, limb: 'paw', armLen: 0.14,
+    mu: 0.9, pull: 1.5, push: 1.3, armF: 55, lift: 0.6, pw: 5, spd: 8.5, team: 0.1, stam: 0.9, est: true,
+    fact: 'Its skin is about 6 mm thick at the neck and so loose it can twist round inside it and bite back. Honey badgers raid beehives, dig with huge claws and stand up to lions, always alone.',
+    look: { type: 'quad', head: 'badger', body: '#232027', belly: '#232027', dark: '#151318', back: '#dedbd3', nose: '#0e0d10', tail: 'thin', legLen: 0.32, bodyL: 1.9, bodyW: 0.3, bodyH: 0.27, headR: 0.24, neck: 0.04, neckTilt: 0.3, legR: 0.085, extras: ['badgerback', 'fur'] } },
+  { id: 'shoebill', sharp: 1.5, weapon: 'A hooked bill', move: 'bill strike', name: 'Shoebill', plural: 'Shoebills', cat: 'critters', mass: 5.6, h: 1.2, len: 0.6, wid: 0.35, legs: 2, limb: 'wing', armLen: 0,
+    mu: 0.55, pull: 0.8, push: 0.9, armF: 0, lift: 0.4, pw: 3, spd: 3.5, team: 0.05, stam: 0.6,
+    fact: 'A 1.2 m tall stork that stands still for hours, then lunges with a hooked bill over 20 cm long and catches lungfish and even baby crocodiles. It weighs only about 5.6 kg.',
+    look: { type: 'bird', species: 'shoebill', body: '#8d99a6', wing: '#76828f', beak: '#cdb98c', legs: '#3d4249' } },
 
   // ---------- Wild ----------
   { id: 'wolf', name: 'Gray Wolf', short: 'Wolf', plural: 'Wolves', cat: 'wild', mass: 40, h: 0.85, len: 1.2, wid: 0.32, legs: 4, limb: 'paw', armLen: 0.4,
@@ -168,6 +177,10 @@ export const ROSTER = [
     mu: 0.95, pull: 1.1, push: 1.0, armF: 260, lift: 0.6, pw: 7, spd: 26, team: 0.3, stam: 0.2,
     fact: 'GPS collars clocked wild cheetahs at 25.9 m/s (93 km/h), accelerating at up to 13 m/s² (Wilson et al., 2013). They run out of breath within about 30 seconds.',
     look: { type: 'quad', head: 'cat', body: '#ecbd63', belly: '#fff3dc', dark: '#2a1c12', nose: '#2a1d22', eye: '#c98a1a', tail: 'thin', legLen: 0.5, bodyL: 1.35, bodyW: 0.16, bodyH: 0.17, headR: 0.17, neck: 0.1, neckTilt: 0.5, legR: 0.05, earR: 0.2, extras: ['spots', 'tears', 'whiskers'] } },
+  { id: 'jaguar', hook: true, sharp: 1.7, weapon: 'A skull-piercing bite', move: 'skull bite', name: 'Jaguar', plural: 'Jaguars', cat: 'wild', mass: 95, h: 0.85, len: 1.85, wid: 0.5, legs: 4, limb: 'paw', armLen: 0.6,
+    mu: 0.9, pull: 1.4, push: 1.2, armF: 600, lift: 1.4, pw: 5, spd: 17, burst: 4, team: 0.05, stam: 0.45, est: true,
+    fact: 'Pound for pound the strongest bite of any big cat (Guinness World Records): jaguars often kill with one bite through the skull. Big males weigh about 95 kg and hunt alone.',
+    look: { type: 'quad', head: 'cat', body: '#e09a3e', belly: '#fbeed6', dark: '#2a1c12', nose: '#c07a6a', eye: '#d9b020', tail: 'thin', legLen: 0.36, bodyL: 1.6, bodyW: 0.25, bodyH: 0.24, headR: 0.23, neck: 0.08, neckTilt: 0.45, legR: 0.085, earR: 0.2, extras: ['spots', 'rosettes', 'whiskers'] } },
   { id: 'grizzly', hook: true, name: 'Grizzly Bear', short: 'Grizzly', plural: 'Grizzly Bears', cat: 'wild', mass: 270, h: 1.15, len: 2.0, wid: 0.9, legs: 4, limb: 'paw', armLen: 0.8,
     mu: 0.9, pull: 1.2, push: 1.3, armF: 1500, lift: 1.5, pw: 5, spd: 15, team: 0.1, stam: 0.6, est: true,
     fact: 'Grizzlies can run about 55 km/h and flip boulders looking for food. They are also strictly solo workers.',
@@ -181,6 +194,10 @@ export const ROSTER = [
     mu: 0.85, pull: 1.1, push: 1.1, armF: 750, lift: 1.0, pw: 3, spd: 8, team: 0.05, stam: 0.4, est: true,
     fact: 'Pandas eat bamboo for 10 to 16 hours a day and have one of the strongest bites of any carnivore for their size. Strictly solo animals.',
     look: { type: 'quad', head: 'bear', body: '#f6f4ee', belly: '#f6f4ee', dark: '#1d1b22', legCol: '#1d1b22', muzzle: '#f6f4ee', nose: '#1d1b22', tail: 'stub', legLen: 0.34, bodyL: 1.35, bodyW: 0.3, bodyH: 0.28, headR: 0.25, neck: 0.06, neckTilt: 0.35, legR: 0.1, extras: ['panda', 'fur'] } },
+  { id: 'croc', sharp: 2, weapon: 'Teeth', move: 'bite', hide: 0.6, hideName: 'bony armour', name: 'Saltwater Crocodile', short: 'Crocodile', plural: 'Saltwater Crocodiles', cat: 'wild', mass: 500, h: 0.6, len: 4.6, wid: 0.6, legs: 4, limb: 'stump', armLen: 0,
+    mu: 0.6, pull: 0.8, push: 0.9, armF: 0, lift: 0.3, pw: 2, spd: 4.5, burst: 2, team: 0.15, stam: 0.25, est: true,
+    fact: 'The strongest bite ever measured: about 16,400 N (Erickson et al., 2012). Bony plates in the skin work like armour, but on land a croc sprints only in short bursts and tires fast.',
+    look: { type: 'quad', head: 'croc', body: '#5f6d3b', belly: '#d8cf9c', dark: '#3a4424', nose: '#1d2214', tail: 'croc', legLen: 0.24, bodyL: 1.9, bodyW: 0.36, bodyH: 0.2, headR: 0.2, neck: 0.02, neckTilt: 0.05, legR: 0.075, legSpread: 0.95, extras: ['scutes'] } },
 
   // ---------- Giants ----------
   { id: 'horse', name: 'Draft Horse', short: 'Horse', plural: 'Draft Horses', cat: 'giants', mass: 900, h: 2.3, len: 2.5, wid: 0.75, legs: 4, limb: 'hoof', armLen: 0,
@@ -203,6 +220,10 @@ export const ROSTER = [
     mu: 0.7, pull: 0.5, push: 0.6, armF: 3000, lift: 0.15, pw: 2, spd: 7, team: 0.7, stam: 0.8, est: true,
     fact: 'The largest land animal, up to 6 tonnes. Its trunk alone has tens of thousands of muscle bundles.',
     look: { type: 'quad', head: 'elephant', body: '#9ea4ae', belly: '#8b919c', dark: '#6b717d', tail: 'thin', legLen: 0.44, bodyL: 1.25, bodyW: 0.3, bodyH: 0.27, headR: 0.25, neck: 0.04, neckTilt: 0.3, legR: 0.11 } },
+  { id: 'mammoth', sharp: 1.5, weapon: 'Tusks', move: 'tusk charge', name: 'Woolly Mammoth', short: 'Mammoth', plural: 'Woolly Mammoths', cat: 'giants', mass: 5500, h: 3.2, len: 5.5, wid: 1.6, legs: 4, limb: 'trunk', armLen: 1.7,
+    mu: 0.7, pull: 0.5, push: 0.6, armF: 2750, lift: 0.15, pw: 2, spd: 7, team: 0.7, stam: 0.85, est: true,
+    fact: 'Woolly mammoths were about the size of an Asian elephant (Larramendi, 2016): males stood up to about 3.4 m and weighed up to 6 tonnes, with curved tusks up to 4 m long. The last ones died out about 4,000 years ago.',
+    look: { type: 'quad', head: 'elephant', body: '#6e4a2e', belly: '#5d3d25', dark: '#3e291b', tail: 'thin', legLen: 0.42, bodyL: 1.2, bodyW: 0.31, bodyH: 0.29, headR: 0.26, neck: 0.04, neckTilt: 0.3, legR: 0.12, extras: ['fur', 'woolly', 'hump'] } },
   { id: 'trex', name: 'Tyrannosaurus rex', short: 'T. rex', plural: 'T. rexes', cat: 'giants', mass: 8000, h: 4.0, len: 12.3, wid: 2.0, legs: 2, limb: 'tiny', armLen: 0.9,
     mu: 0.7, pull: 0.55, push: 0.7, armF: 1950, lift: 0.15, pw: 2.5, spd: 7, team: 0.2, stam: 0.5, est: true,
     fact: 'Estimated at 6 to 9 tonnes. Its arms could curl about 200 kg, and were only about 1 m long (Carpenter & Smith, 2001).',

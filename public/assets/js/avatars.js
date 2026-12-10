@@ -331,9 +331,11 @@ function quad(e, L) {
       const x = Math.cos(ang) * bwid * ring * 1.0, y = Math.sin(ang) * bh * ring * 1.0;
       const r = bh * (0.11 + 0.05 * ((i * 7) % 3) / 2);
       torso.add(P(SPHL, dark, MAT.vinyl, x, y, z, r, r, r * 0.5, 0, 0, 0));
+      if (ex.has('rosettes')) torso.add(P(SPHL, shade(body, 0.82), MAT.vinyl, x * 1.03, y * 1.03, z, r * 0.55, r * 0.55, r * 0.5, 0, 0, 0));
     }
   }
   if (ex.has('panda')) torso.add(P(SPH, dark, MAT.cloth, 0, 0.0, bl * 0.12, bwid * 1.04, bh * 1.04, bl * 0.16));
+  if (ex.has('woolly')) for (const s of [-1, 0, 1]) torso.add(P(SPH, dark, MAT.cloth, s * bwid * 0.55, -bh * 0.62, s * bl * 0.05, bwid * 0.55, bh * 0.5, bl * 0.42));
   if (ex.has('ruff')) torso.add(P(SPH, belly, MAT.cloth, 0, -bh * 0.12, bl * 0.4, bwid * 0.66, bh * 0.58, bl * 0.12));
   if (ex.has('saddle')) torso.add(P(SOFT, lin(L.accent || '#c0392b'), MAT.cloth, 0, bh * 0.85, 0, bwid * 1.05, bh * 0.25, bl * 0.18));
   // legs
@@ -464,16 +466,29 @@ function quad(e, L) {
       break;
     }
     case 'elephant': {
-      for (const s of [-1, 1]) H.add(P(SPH, shade(body, 0.95), MAT.vinyl, s * hr * 1.05, hr * 0.05, -hr * 0.2, hr * 0.12, hr * 1.05, hr * 0.85, 0, s * 0.35, 0));
+      const wool = ex.has('woolly'); // the mammoth: small furry ears, a domed head, long curved tusks
+      for (const s of [-1, 1]) H.add(P(SPH, shade(body, 0.95), torsoMat, s * hr * (wool ? 0.85 : 1.05), hr * (wool ? 0.15 : 0.05), -hr * 0.2, hr * 0.12, hr * (wool ? 0.42 : 1.05), hr * (wool ? 0.36 : 0.85), 0, s * 0.35, 0));
+      if (wool) H.add(P(SPH, body, torsoMat, 0, hr * 0.7, -hr * 0.25, hr * 0.55, hr * 0.5, hr * 0.6, -0.5, 0, 0));
       const trunk = [];
       let parent = H;
       let tr = hr * 0.36;
       for (let i = 0; i < 5; i++) {
         const seg = J(0, i === 0 ? -hr * 0.25 : -hr * 0.32, i === 0 ? hr * 0.82 : 0);
-        seg.add(P(SPH, body, MAT.vinyl, 0, -hr * 0.16, 0, tr, hr * 0.24, tr));
+        seg.add(P(SPH, body, torsoMat, 0, -hr * 0.16, 0, tr, hr * 0.24, tr));
         parent.add(seg); parent = seg; trunk.push(seg); tr *= 0.84;
       }
-      for (const s of [-1, 1]) H.add(P(CONE, lin('#f6efdc'), MAT.vinyl, s * hr * 0.42, -hr * 0.55, hr * 0.72, hr * 0.09, hr * 0.55, hr * 0.09, 2.5, 0, -s * 0.2));
+      const ivory = lin('#f6efdc');
+      if (!wool) for (const s of [-1, 1]) H.add(P(CONE, ivory, MAT.vinyl, s * hr * 0.42, -hr * 0.55, hr * 0.72, hr * 0.09, hr * 0.55, hr * 0.09, 2.5, 0, -s * 0.2));
+      else for (const s of [-1, 1]) {
+        // a tusk in three segments, sweeping down, out, then up and in
+        let j = J(s * hr * 0.38, -hr * 0.5, hr * 0.72), r = hr * 0.17;
+        H.add(j);
+        [[2.0, s * 0.3], [-0.85, 0], [-0.95, -s * 0.2], [-0.7, -s * 0.3]].forEach(([rx, rz], i) => {
+          const k = J(0, i ? hr * 0.5 : 0, 0); k.r[0] = rx; k.r[2] = rz;
+          k.add(P(TAPER, ivory, MAT.vinyl, 0, hr * 0.26, 0, r, hr * 0.58, r), P(SPH, ivory, MAT.vinyl, 0, 0, 0, r));
+          j.add(k); j = k; r *= 0.8;
+        });
+      }
       face = makeFace(H, { r: hr, y: 0.25, sp: 0.42, size: 0.15, skin: body, noMouth: true, brow: dark });
       grab = J(0, -hr * 0.3, 0); parent.add(grab); grabAdded = true;
       L._trunk = trunk;
@@ -611,14 +626,14 @@ function ape(e, L) {
   return { kind: 'ape', root, body, hips, spine, neck, head, arms, legs, face: fc, grab, top: grab, geom: { hipY, upper, fore, thigh, shin }, mainCol: fur, skin: face };
 }
 
-// ------------------------------------------------------------------ birds (chicken, goose) and penguin
+// ------------------------------------------------------------------ birds (chicken, goose, ostrich, shoebill) and penguin
 function bird(e, L) {
   const bodyC = lin(L.body), wing = lin(L.wing || L.body), beak = lin(L.beak), legC = lin(L.legs || L.beak);
-  const ostrich = L.species === 'ostrich', goose = L.species === 'goose' || ostrich, peng = L.species === 'penguin';
+  const ostrich = L.species === 'ostrich', shoe = L.species === 'shoebill', goose = L.species === 'goose' || ostrich || shoe, peng = L.species === 'penguin';
   const root = new Node(), body = new Node();
   root.add(body);
-  const legLen = ostrich ? 0.44 : peng ? 0.05 : goose ? 0.24 : 0.28;
-  const torso = J(0, legLen + (ostrich ? 0.14 : peng ? 0.42 : 0.24), 0);
+  const legLen = ostrich ? 0.44 : shoe ? 0.4 : peng ? 0.05 : goose ? 0.24 : 0.28;
+  const torso = J(0, legLen + (ostrich ? 0.14 : peng ? 0.42 : shoe ? 0.2 : 0.24), 0);
   body.add(torso);
   if (peng) {
     torso.add(P(SPH, bodyC, MAT.vinyl, 0, 0, 0, 0.24, 0.42, 0.22));
@@ -639,30 +654,40 @@ function bird(e, L) {
     torso.add(w);
     wings.push({ s, w });
   }
-  const neck = J(0, ostrich ? 0.08 : peng ? 0.32 : goose ? 0.1 : 0.15, ostrich ? 0.19 : peng ? 0.02 : goose ? 0.26 : 0.2);
+  const neck = J(0, ostrich ? 0.08 : peng ? 0.32 : shoe ? 0.14 : goose ? 0.1 : 0.15, ostrich ? 0.19 : peng ? 0.02 : shoe ? 0.2 : goose ? 0.26 : 0.2);
   torso.add(neck);
-  const neckLen = ostrich ? 0.3 : goose ? 0.34 : peng ? 0.02 : 0.08;
+  const neckLen = ostrich ? 0.3 : shoe ? 0.14 : goose ? 0.34 : peng ? 0.02 : 0.08;
   const neckC = L.neckCol ? lin(L.neckCol) : bodyC;
-  if (!peng) neck.add(P(SPH, neckC, ostrich ? MAT.vinyl : MAT.cloth, 0, neckLen / 2, 0, ostrich ? 0.04 : goose ? 0.065 : 0.1, neckLen * 0.7 + 0.03, ostrich ? 0.04 : goose ? 0.065 : 0.1));
+  const nr = ostrich ? 0.04 : shoe ? 0.085 : goose ? 0.065 : 0.1;
+  if (!peng) neck.add(P(SPH, neckC, ostrich ? MAT.vinyl : MAT.cloth, 0, neckLen / 2, 0, nr, neckLen * 0.7 + 0.03, nr));
   const head = J(0, neckLen + (peng ? 0.08 : 0.08), 0.02);
   neck.add(head);
-  const hr = ostrich ? 0.085 : peng ? 0.16 : goose ? 0.1 : 0.14;
+  const hr = ostrich ? 0.085 : peng ? 0.16 : shoe ? 0.14 : goose ? 0.1 : 0.14;
   head.add(P(SPH, ostrich ? neckC : bodyC, peng || ostrich ? MAT.vinyl : MAT.cloth, 0, 0, 0, hr, hr, hr * 1.05));
   if (peng) { head.add(P(SPH, lin(L.belly), MAT.vinyl, 0, -hr * 0.2, hr * 0.5, hr * 0.7, hr * 0.55, hr * 0.55)); for (const s of [-1, 1]) head.add(P(SPH, lin(L.accent), MAT.vinyl, s * hr * 0.78, -hr * 0.1, hr * 0.2, hr * 0.22, hr * 0.32, hr * 0.2)); }
   const bk = J(0, -hr * 0.05, hr * 0.88);
-  bk.add(P(CONE, beak, MAT.vinyl, 0, 0, hr * 0.32, hr * (goose ? 0.28 : 0.3), hr * (goose ? 0.7 : 0.55), hr * (goose ? 0.18 : 0.26), Math.PI / 2, 0, 0));
+  if (shoe) {
+    // the shoe: a broad, deep bill nearly as big as the head, ending in a dark hook; and a tuft at the back of the head
+    bk.r[0] = 0.25;
+    bk.add(P(SOFT, beak, MAT.vinyl, 0, -hr * 0.15, hr * 0.6, hr * 0.62, hr * 0.6, hr * 0.85));
+    bk.add(P(TAPER, beak, MAT.vinyl, 0, -hr * 0.12, hr * 1.55, hr * 0.56, hr * 1.1, hr * 0.42, Math.PI / 2, 0, 0));
+    bk.add(P(SPH, shade(beak, 0.75), MAT.vinyl, 0, hr * 0.06, hr * 1.2, hr * 0.07, hr * 0.04, hr * 1.0));
+    bk.add(P(CONE, shade(beak, 0.5), MAT.vinyl, 0, -hr * 0.22, hr * 2.12, hr * 0.17, hr * 0.36, hr * 0.15, Math.PI * 0.85, 0, 0));
+    head.add(P(SPH, bodyC, MAT.cloth, 0, hr * 0.45, -hr * 0.75, hr * 0.2, hr * 0.3, hr * 0.32, -0.6, 0, 0));
+  } else bk.add(P(CONE, beak, MAT.vinyl, 0, 0, hr * 0.32, hr * (goose ? 0.28 : 0.3), hr * (goose ? 0.7 : 0.55), hr * (goose ? 0.18 : 0.26), Math.PI / 2, 0, 0));
   head.add(bk);
   if (L.comb) {
     for (let i = 0; i < 3; i++) head.add(P(SPH, lin(L.comb), MAT.vinyl, 0, hr * (0.9 + (i === 1 ? 0.15 : 0)), hr * (0.35 - i * 0.32), hr * 0.18, hr * 0.26, hr * 0.17));
     head.add(P(SPH, lin(L.comb), MAT.vinyl, 0, -hr * 0.55, hr * 0.78, hr * 0.12, hr * 0.22, hr * 0.1));
   }
-  const fc = makeFace(head, { r: hr, y: 0.18, sp: 0.5, size: ostrich ? 0.36 : peng ? 0.26 : 0.28, wrap: 1.6, skin: bodyC, noBrow: !peng, noMouth: true, brow: shade(bodyC, 0.5) });
+  const fc = makeFace(head, { r: hr, y: shoe ? 0.3 : 0.18, sp: 0.5, size: ostrich ? 0.36 : peng ? 0.26 : shoe ? 0.24 : 0.28, wrap: 1.6, skin: bodyC, noBrow: !peng && !shoe, noMouth: true, brow: shade(bodyC, 0.5) });
   const legs = [];
   for (const s of [-1, 1]) {
-    const hip = J(s * (ostrich ? 0.08 : 0.09), peng ? -0.4 : ostrich ? -0.1 : -0.14, 0.02);
+    const hip = J(s * (ostrich ? 0.08 : 0.09), peng ? -0.4 : ostrich || shoe ? -0.1 : -0.14, 0.02);
     torso.add(hip);
     const ll = peng ? 0.02 : legLen;
     if (ostrich) hip.add(P(SPH, legC, MAT.vinyl, 0, -ll * 0.22, 0, 0.055, ll * 0.3, 0.06));
+    else if (shoe) hip.add(P(SPH, bodyC, MAT.cloth, 0, -0.03, 0, 0.065, 0.09, 0.07));
     else if (!peng) hip.add(P(SPH, bodyC, MAT.cloth, 0, -0.02, 0, 0.07, 0.07, 0.08));
     hip.add(P(CYL, legC, MAT.vinyl, 0, -ll / 2 - 0.02, 0, ostrich ? 0.026 : 0.022, ll, ostrich ? 0.026 : 0.022));
     const kn = J(0, -ll * 0.5, 0); hip.add(kn);

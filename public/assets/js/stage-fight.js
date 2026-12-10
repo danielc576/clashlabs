@@ -153,9 +153,11 @@ const brawl = {
         }
         if (cy) {
           const kp = Math.max(0, cy.k);
-          x += toward * av.L * (cy.mv === 'kick' && av.kind === 'quad' && s.e.limb === 'paw' ? 0.45 : 0.16) * kp;
+          const low = av.sub === 'croc'; // a croc lunges low and snaps; it doesn't rear up
+          x += toward * av.L * (cy.mv === 'kick' && av.kind === 'quad' && (s.e.limb === 'paw' || low) ? 0.45 : 0.16) * kp;
           if (av.kind === 'quad') {
             if (s.e.limb === 'paw' && cy.mv === 'kick') { pose = { mode: 'run', speed: 14 }; y += kp * av.H * 0.25; } // pounce
+            else if (low) pose = { mode: 'ready', face: 'grit' };
             else pose = { mode: kp > 0.15 ? 'arm' : 'ready' };
           } else if (av.kind === 'bird' || av.kind === 'rex' || av.kind === 'ant') pose = { mode: 'push', face: 'grit' };
           else if (cy.mv === 'kick' && av.kind === 'human') pitch -= 0.22 * kp;
@@ -202,6 +204,7 @@ function strike(av, s, cy) {
       for (const a of A) { a.sh.r[0] = lerp(-1.4, -2.7, ease(lift)); a.el.r[0] = lerp(-0.5, -0.2, lift); }
       if (av.spine) av.spine.r[0] = lerp(0.35, -0.2, lift);
     }
+  } else if (av.kind === 'quad' && av.sub === 'croc') { av.neck.r[0] -= 0.55 * kp; av.hh.r[0] += 0.3 * kp; // jaws up and snap
   } else if (av.kind === 'quad' && L && cy.mv !== 'kick') {
     for (const l of L) if (l.f > 0 && l.s === (cy.c % 2 ? 1 : -1)) { l.hip.r[0] -= 0.9 * kp; l.kn.r[0] = -0.2; }
   } else if (av.kind === 'rex' && av.jaw) { av.jaw.r[0] = 0.15 + 0.75 * kp; if (av.head) av.head.r[0] += 0.25 * kp; }

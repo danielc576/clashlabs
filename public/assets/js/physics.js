@@ -517,9 +517,9 @@ function kickName(e) {
   if (e.legs === 4) return e.limb === 'paw' ? 'pounce' : e.limb === 'hoof' ? 'kick' : 'stomp';
   return 'kick';
 }
-// pressure, P = F/A: claws, teeth, horns and tusks put the force on a tiny area (more damage); plate armour spreads it out
+// pressure, P = F/A: claws, teeth, horns and tusks put the force on a tiny area (more damage); plate armour and thick hide spread it out
 export const sharpness = (e) => e.sharp || (e.limb === 'paw' || ['ape', 'rex', 'roo'].includes(e.look && e.look.type) ? 1.5 : 1);
-export const armour = (e) => (e.look && e.look.gear && e.look.gear.includes('plate') ? 0.5 : 1);
+export const armour = (e) => e.hide || (e.look && e.look.gear && e.look.gear.includes('plate') ? 0.5 : 1);
 /** The best move one body has against another: strike (arms), kick (legs) or throw (grab + gravity). */
 export function brawlMoves(e, o) {
   const hpO = toughness(o);
