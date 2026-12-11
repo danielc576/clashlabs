@@ -190,7 +190,7 @@ function vsPage(a, b) {
 // ------------------------------------------------------------------ question pages (/how-many-men-to-beat-a-gorilla/)
 // One per question people type into search ("how many men to beat a gorilla", "how many chickens to beat a lion"),
 // answered from the model: the brawl's tipping point first, then every other test.
-const NOUN = { gorilla: 'gorilla', chimp: 'chimp', grizzly: 'grizzly bear', polarbear: 'polar bear', lion: 'lion', tiger: 'tiger', hippo: 'hippo', elephant: 'elephant', trex: 'T. rex', kangaroo: 'kangaroo', man: 'man', mma: 'MMA fighter', bull: 'bull', rhino: 'rhino', wolf: 'wolf', dog: 'dog', croc: 'crocodile', jaguar: 'jaguar', mammoth: 'woolly mammoth' };
+const NOUN = { gorilla: 'gorilla', chimp: 'chimp', grizzly: 'grizzly bear', polarbear: 'polar bear', lion: 'lion', tiger: 'tiger', hippo: 'hippo', elephant: 'elephant', trex: 'T. rex', kangaroo: 'kangaroo', man: 'man', mma: 'MMA fighter', bull: 'bull', rhino: 'rhino', wolf: 'wolf', dog: 'dog', croc: 'crocodile', jaguar: 'jaguar', mammoth: 'woolly mammoth', leopard: 'leopard', cassowary: 'cassowary' };
 const QUESTIONS = [
   ['man', 'gorilla'], ['man', 'chimp'], ['man', 'grizzly'], ['man', 'polarbear'], ['man', 'lion'], ['man', 'tiger'], ['man', 'hippo'], ['man', 'elephant'], ['man', 'trex'], ['man', 'kangaroo'],
   ['chicken', 'man'], ['chicken', 'wolf'], ['chicken', 'lion'], ['chicken', 'elephant'], ['chicken', 'trex'],
@@ -199,7 +199,9 @@ const QUESTIONS = [
   ['tiger', 'elephant'], ['lion', 'elephant'], ['kid', 'mma'], ['man', 'mma'], ['knight', 'gorilla'],
   // the trending animals added in Dec 2026 (Google autocomplete: "how many honey badgers to kill a lion", "… a grizzly bear",
   // "how many humans to beat a crocodile")
-  ['honeybadger', 'lion'], ['honeybadger', 'grizzly'], ['man', 'croc'], ['man', 'jaguar'], ['man', 'mammoth']
+  ['honeybadger', 'lion'], ['honeybadger', 'grizzly'], ['man', 'croc'], ['man', 'jaguar'], ['man', 'mammoth'],
+  // Dec 11: 'shoebill vs cassowary' tops 'who would win shoebill'; 'cassowary vs human', 'leopard vs man', 'leopard vs gorilla'
+  ['man', 'leopard'], ['man', 'cassowary']
 ].map(([a, b, noun]) => {
   const n = noun || NOUN[b] || low(byId[b].short), an = /^([aeiou]|MMA)/i.test(n) ? 'an' : 'a';
   const ap = { cat: 'cats', honeybadger: 'honey badgers' }[a] || low(byId[a].plural);
@@ -224,7 +226,7 @@ function questionPage(q) {
   const yes = (r) => (r.winner === 'A' ? 'Yes.' : r.winner === 'B' ? 'No.' : 'It’s a draw.');
   const nOf = (k) => `${P.fmtInt(k)} ${k === 1 ? low(a.short) : ap}`;
   const answer = lead === brawl
-    ? `${P.fmtInt(N)} ${N === 1 ? low(a.short) : ap} in a fight. ${N < 1e4 ? `With ${P.fmtInt(N - 1)}` : 'With any fewer'}, the ${n} still wins.`
+    ? `${P.fmtInt(N)} ${N === 1 ? low(a.short) : ap} in a fight. ${N < 1e4 ? `With ${P.fmtInt(N - 1)}` : 'With any fewer'}, ${N > 1 && P.resolve('brawl', { e: a, n: N - 1 }, { e: b, n: 1 }).winner === 'draw' ? 'it’s a draw' : `the ${n} still wins`}.`
     : `No number of ${ap} can beat ${an} ${n} in a fight: ${P.tippingSentence('brawl', a, b, 1, brawl.tp).replace(/^No number of [^:]+: /, '')} In a tug of war, ${P.fmtInt(N)} do it.`;
   const faq = [
     [`How many ${ap} would it take to beat ${an} ${n}?`, `${answer} ${rows.filter((x) => x !== lead && x !== brawl).map((x) => P.tippingSentence(x.t.id, a, b, 1, x.tp)).join(' ')}`],

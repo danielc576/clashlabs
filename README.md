@@ -14,7 +14,7 @@
 | **Core loop** | Land → FIGHT → funny animation → winner + "why" in plain numbers → "it takes 64 chickens" tipping point → try another test or matchup → share. |
 | **Share artifacts** | Deep link to the exact matchup, a 1080×1350 result card (PNG), and a **vertical 1080×1920 video clip** for TikTok/Reels/Shorts, all made on the user's device. Plus two dares: a **challenge link** (`?bet=A`: "I say the gorilla wins, can you beat my call?" with a banner for the friend and a verdict after the fight) and **Guess how many** (`?guess=1`: slide to guess the tipping point, get 1–5 stars, send the same puzzle on). |
 | **Return reason** | **Daily Clash**: one matchup, every test both sides can enter, call every winner, and get a Wordle-style score to paste in the group chat. Plus a streak for calling fights right. |
-| **SEO surface** | Home, `tests.html` (every formula explained), `faq.html` (FAQPage JSON-LD), methodology, rankings and 990 static `/vs/<a>-vs-<b>/` pages (every pair of the 45 fighters) with a results table, tale of the tape and FAQ, plus a rankings page and a methodology page. |
+| **SEO surface** | Home, `tests.html` (every formula explained), `faq.html` (FAQPage JSON-LD), methodology, rankings and 1,081 static `/vs/<a>-vs-<b>/` pages (every pair of the 47 fighters) with a results table, tale of the tape and FAQ, plus a rankings page and a methodology page. |
 | **Money path** | AdSense (in-feed and footer slots, lazy-loaded, no layout shift). Later: sponsored matchups, a merch-style "certified result" print, or an affiliate link for fitness gear on the athletes' pages. |
 
 ## How the physics works
@@ -37,7 +37,7 @@ Every result is deterministic: the same inputs always give the same winner. The 
 ```
 public/                     deployed as-is (plus generated pages)
   index.html                app shell; build.mjs fills <!--META--> <!--HERO--> <!--CONTENT--> <!--JSONLD-->
-  assets/js/data.js         the roster: 45 fighters with mass, size, grip, strength ratios, stamina, facts, 3D look
+  assets/js/data.js         the roster: 47 fighters with mass, size, grip, strength ratios, stamina, facts, 3D look
   assets/js/physics.js      the 10 tests (brawl + 9 strength tests; arm, sprint and wall run are duels), simulation, tipping points, who can't enter (no DOM)
   assets/js/explain.js      verdicts, reasons, commentary, worked formulas (loaded with the first fight)
   assets/js/gl.js           tiny WebGL2 engine: instanced toy-vinyl shading, soft shadows, sky, fog, ACES

@@ -14,7 +14,7 @@
  *        team    coordination 0..1 (drives the group-effort loss; 1 = perfect teamwork)
  *        stam    share of peak force still available after ~20 s of max effort, 0..1
  *        limb    what it would arm-wrestle with: hand | paw | trunk | tiny | wing | hoof | stump | flipper | none
- *        skill   fighting technique for the brawl, × how often hits land and miss (default 1; trained fighters, and the honey badger's ferocity; an estimate)
+ *        skill   fighting technique for the brawl, × how often hits land and miss (default 1; trained fighters, and the ferocity of the honey badger and the leopard (it out-fights the faster cheetah); an estimate)
  *        sleigh  pulls Santa's sleigh at the truck pull, on snow, instead of the usual vehicle (the reindeer)
  *        hook    claws that catch an edge (the wall run's lip): cats and bears; hands and trunks always can
  *        cling   sticky feet: walks straight up the wall (the ant)
@@ -143,6 +143,10 @@ export const ROSTER = [
     mu: 0.55, pull: 0.8, push: 0.9, armF: 0, lift: 0.4, pw: 3, spd: 3.5, team: 0.05, stam: 0.6,
     fact: 'A 1.2 m tall stork that stands still for hours, then lunges with a hooked bill over 20 cm long and catches lungfish and even baby crocodiles. It weighs only about 5.6 kg.',
     look: { type: 'bird', species: 'shoebill', body: '#8d99a6', wing: '#76828f', beak: '#cdb98c', legs: '#3d4249' } },
+  { id: 'cassowary', sharp: 1.8, weapon: 'A 12 cm dagger claw', move: 'dagger-claw kick', name: 'Cassowary', plural: 'Cassowaries', cat: 'critters', mass: 55, h: 1.7, len: 1.0, wid: 0.5, legs: 2, limb: 'wing', armLen: 0,
+    mu: 0.8, pull: 1.0, push: 1.3, armF: 0, lift: 0.4, pw: 6, spd: 14, team: 0.05, stam: 0.6, est: true,
+    fact: 'Often called the most dangerous bird: each inner toe carries a dagger claw up to 12 cm long, and it kicks with both feet at once. Big females weigh about 55 kg and run 50 km/h through rainforest (Kofron, 1999, studied 221 attacks in Queensland).',
+    look: { type: 'bird', species: 'cassowary', body: '#1c1a22', wing: '#1c1a22', neckCol: '#2f86d8', casque: '#a07a4a', wattle: '#e0303c', beak: '#2a2830', legs: '#6b6a72' } },
 
   // ---------- Wild ----------
   { id: 'wolf', name: 'Gray Wolf', short: 'Wolf', plural: 'Wolves', cat: 'wild', mass: 40, h: 0.85, len: 1.2, wid: 0.32, legs: 4, limb: 'paw', armLen: 0.4,
@@ -181,6 +185,10 @@ export const ROSTER = [
     mu: 0.9, pull: 1.4, push: 1.2, armF: 600, lift: 1.4, pw: 5, spd: 17, burst: 4, team: 0.05, stam: 0.45, est: true,
     fact: 'Pound for pound the strongest bite of any big cat (Guinness World Records): jaguars often kill with one bite through the skull. Big males weigh about 95 kg and hunt alone.',
     look: { type: 'quad', head: 'cat', body: '#e09a3e', belly: '#fbeed6', dark: '#2a1c12', nose: '#c07a6a', eye: '#d9b020', tail: 'thin', legLen: 0.36, bodyL: 1.6, bodyW: 0.25, bodyH: 0.24, headR: 0.23, neck: 0.08, neckTilt: 0.45, legR: 0.085, earR: 0.2, extras: ['spots', 'rosettes', 'whiskers'] } },
+  { id: 'leopard', hook: true, skill: 1.2, name: 'Leopard', plural: 'Leopards', cat: 'wild', mass: 60, h: 0.7, len: 1.5, wid: 0.4, legs: 4, limb: 'paw', armLen: 0.5,
+    mu: 0.9, pull: 1.4, push: 1.1, armF: 400, lift: 1.6, pw: 5, spd: 16, burst: 4, team: 0.05, stam: 0.45, est: true,
+    fact: 'Leopards haul kills heavier than themselves up into trees, out of reach of lions and hyenas. Males weigh about 60 kg and sprint at about 58 km/h.',
+    look: { type: 'quad', head: 'cat', body: '#e8b456', belly: '#fbf0da', dark: '#2a1c12', nose: '#c07a6a', eye: '#a8c040', tail: 'thin', legLen: 0.38, bodyL: 1.5, bodyW: 0.21, bodyH: 0.21, headR: 0.21, neck: 0.08, neckTilt: 0.45, legR: 0.07, earR: 0.19, extras: ['spots', 'rosettes', 'dense', 'whiskers'] } },
   { id: 'grizzly', hook: true, name: 'Grizzly Bear', short: 'Grizzly', plural: 'Grizzly Bears', cat: 'wild', mass: 270, h: 1.15, len: 2.0, wid: 0.9, legs: 4, limb: 'paw', armLen: 0.8,
     mu: 0.9, pull: 1.2, push: 1.3, armF: 1500, lift: 1.5, pw: 5, spd: 15, team: 0.1, stam: 0.6, est: true,
     fact: 'Grizzlies can run about 55 km/h and flip boulders looking for food. They are also strictly solo workers.',
