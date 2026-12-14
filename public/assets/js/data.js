@@ -26,6 +26,8 @@
  * published measurements where they exist (see methodology.html); `est: true` marks especially uncertain ones.
  */
 
+/** Open from the start; the rest are won on the wheel (unlock.js). The ids a player has won are in localStorage, cl-unlock. */
+export const STARTERS = ['man', 'kid', 'ninja', 'knight', 'chicken', 'cat', 'gorilla', 'wolf', 'reindeer', 'elephant', 'horse'];
 export const CATEGORIES = [
   { id: 'people', name: 'People', emoji: '🧑' },
   { id: 'fighters', name: 'Fighters', emoji: '🥊' },
@@ -241,21 +243,3 @@ export const ROSTER = [
 for (const e of ROSTER) if (!e.short) e.short = e.name;
 
 export const byId = Object.fromEntries(ROSTER.map((e) => [e.id, e]));
-
-/** Matchups worth a button: the ones people already argue about online. */
-export const PRESETS = [
-  { a: 'man', na: 100, b: 'gorilla', nb: 1, t: 'brawl', label: '100 men vs 1 gorilla' },
-  { a: 'chicken', na: 50, b: 'wolf', nb: 1, t: 'tug', label: '50 chickens vs a wolf' },
-  { a: 'grandma', na: 20, b: 'sumo', nb: 1, t: 'sumo', label: '20 grandmas vs a sumo wrestler' },
-  { a: 'ant', na: 1000000, b: 'elephant', nb: 1, t: 'lift', label: '1M ants vs an elephant' },
-  { a: 'knight', na: 10, b: 'rhino', nb: 1, t: 'charge', label: '10 knights vs a rhino' },
-  { a: 'kid', na: 30, b: 'grizzly', nb: 1, t: 'sumo', label: '30 kids vs a grizzly' },
-  { a: 'viking', na: 12, b: 'trex', nb: 1, t: 'tug', label: '12 vikings vs a T. rex' },
-  { a: 'goose', na: 30, b: 'mma', nb: 1, t: 'charge', label: '30 geese vs an MMA fighter' },
-  { a: 'strongman', na: 1, b: 'horse', nb: 1, t: 'truck', label: 'Strongman vs draft horse' },
-  { a: 'ninja', na: 1, b: 'kangaroo', nb: 1, t: 'brawl', label: 'Ninja vs boxing kangaroo' },
-  { a: 'chicken', na: 500, b: 'man', nb: 1, t: 'brawl', label: '500 chickens vs a man' },
-  { a: 'toddler', na: 100, b: 'grandma', nb: 10, t: 'tug', label: '100 toddlers vs 10 grandmas' },
-  { a: 'cat', na: 20, b: 'dog', nb: 1, t: 'tug', label: '20 cats vs a dog' },
-  { a: 'reindeer', na: 8, b: 'horse', nb: 1, t: 'truck', label: "Santa's 8 reindeer vs a draft horse", season: 'xmas' }
-];

@@ -1,6 +1,8 @@
 # ClashLabs: Who Would Win?
 
-**ClashLabs is the fastest, funniest way to settle a "who would win" argument. Pick two sides, pick a strength test, hit FIGHT, and real physics decides.** Every result comes with the numbers behind it.
+**ClashLabs is the fastest, funniest way to settle a "who would win" argument. Pick two sides, bet, and watch nine seconds of slapstick. Real physics picks the winner.**
+
+One 2D canvas game that works on any phone: 65 fighters, 11 modifiers, five contests (fight, tug of war, seesaw, race, wall run), 16 plot twists, win streaks, discoveries, an unlock wheel, a Daily question, 9:16 videos and friend challenges. It runs on the homepage and on every `/vs/…` and question page. The physics model has ten tests; the pages explain all of them.
 
 > The brand is a placeholder. See [Rebrand](#rebrand) to rename it in about 15 minutes.
 
@@ -9,17 +11,17 @@
 | | |
 |---|---|
 | **Audience** | Teens and young adults who argue about "100 men vs 1 gorilla" on TikTok, Reddit (r/whowouldwin, r/NoStupidQuestions) and group chats. Also teachers who want a fun physics example. |
-| **Twist** | Not a death match and not a coin flip. Eight measurable tests, each labelled with its law and formula: six of strength (tug of war `F ≤ μmg`, sumo push, arm wrestling `τ = F·r`, lift-off, truck pull `P = F·v`, head-on charge `p = m·v`) and two of pure physics (100 m sprint `v = d/t`, giant seesaw `τ = m·g·d`). All use real animal and human data. Arm wrestling and the sprint are **duels** (one champion per side, as in the real sport); the other six take crowds. A test a side can't enter (an ostrich arm-wrestling) is greyed out rather than won by forfeit. Tap the formula chip to see what every symbol means, worked through with the numbers on screen. |
-| **Hook in 3 seconds** | A live arena on first paint: 50 chickens squaring off against a wolf. One tap on FIGHT and it plays. |
-| **Core loop** | Land → FIGHT → funny animation → winner + "why" in plain numbers → "it takes 64 chickens" tipping point → try another test or matchup → share. |
-| **Share artifacts** | Deep link to the exact matchup, a 1080×1350 result card (PNG), and a **vertical 1080×1920 video clip** for TikTok/Reels/Shorts, all made on the user's device. Plus two dares: a **challenge link** (`?bet=A`: "I say the gorilla wins, can you beat my call?" with a banner for the friend and a verdict after the fight) and **Guess how many** (`?guess=1`: slide to guess the tipping point, get 1–5 stars, send the same puzzle on). |
-| **Return reason** | **Daily Clash**: one matchup, every test both sides can enter, call every winner, and get a Wordle-style score to paste in the group chat. Plus a streak for calling fights right. |
+| **Twist** | Not a coin flip: physics decides, so the same matchup always has the same answer and a win streak means something. The modifiers (giant, jetpack, frying pan) change real body numbers. The ten tests behind it are labelled with their law and formula on `tests.html`. |
+| **Hook in 3 seconds** | 100 toddlers squaring off against one angry goose. One tap on a bet and it plays. |
+| **Core loop** | Land → bet → nine seconds of chaos → streak, rank and "first discovery" → next fight → clip or challenge link. |
+| **Share artifacts** | A **vertical 1080×1920 video** with sound (Save, TikTok, Instagram, Facebook), a 1080×1350 picture, a **dare link** (`&pick=A`: "Your friend bet on 50 Chickens"; it never says who won) and the Daily's spoiler-free score. All made on the user's device. |
+| **Return reason** | **The Daily**: one "how many does it take?" question for the whole world, five guesses, too few / too many, a Wordle-style score and a free wheel spin for getting it. Plus the streak and the locked fighters. |
 | **SEO surface** | Home, `tests.html` (every formula explained), `faq.html` (FAQPage JSON-LD), methodology, rankings and 1,081 static `/vs/<a>-vs-<b>/` pages (every pair of the 47 fighters) with a results table, tale of the tape and FAQ, plus a rankings page and a methodology page. |
 | **Money path** | AdSense (in-feed and footer slots, lazy-loaded, no layout shift). Later: sponsored matchups, a merch-style "certified result" print, or an affiliate link for fitness gear on the athletes' pages. |
 
 ## How the physics works
 
-Every result is deterministic: the same inputs always give the same winner. The full write-up is on [/methodology.html](src/pages/methodology.html).
+Every result is deterministic: the same inputs always give the same winner, in the arcade and on the pages (the arcade's seed only changes the show). The full write-up is on [/methodology.html](src/pages/methodology.html).
 
 - **Grip-limited force**: a side can't push or pull harder than its feet can grip. `F = min(muscle × m × g, μ × m × g)`.
 - **Teamwork tax (Ringelmann effect)**: each extra member gives a little less. Ants coordinate well; cats don't.
@@ -36,22 +38,23 @@ Every result is deterministic: the same inputs always give the same winner. The 
 
 ```
 public/                     deployed as-is (plus generated pages)
-  index.html                app shell; build.mjs fills <!--META--> <!--HERO--> <!--CONTENT--> <!--JSONLD-->
-  assets/js/data.js         the roster: 47 fighters with mass, size, grip, strength ratios, stamina, facts, 3D look
+  index.html                the arcade, and the template for /vs/ and question pages: build.mjs fills <!--META--> <!--HERO--> <!--CONTENT--> <!--JSONLD-->
+  assets/js/arcade.js       arcade UI: corners, roster, bets, result card, streak, discoveries, sharing
+  assets/js/memes.js        the 18 Legends, the modifiers and the ready-made matchups
+  assets/js/clash.js        an arcade fight as a script: winner, plot twist, health curves, commentary, how many it would have taken (no DOM)
+  assets/js/arena2d.js      the 2D arena that acts the script out; arena-games.js places everybody in the tug, seesaw, race and wall run
+  assets/js/daily.js        the Daily: its questions and its dialog (on demand)
+  assets/js/sprites.js      every fighter as a 2D vector sticker (65, with modifiers and poses)
+  assets/js/sound-engine.js arcade sounds, all synthesised
+  assets/js/studio.js       the 9:16 clip recorder and the picture (on demand); media.js has the save/share helpers
+  assets/js/notes.js        the "How it works" sheet (on demand)
+  assets/js/data.js         the roster: 47 fighters with mass, size, grip, strength ratios, stamina, facts, look
   assets/js/physics.js      the 10 tests (brawl + 9 strength tests; arm, sprint and wall run are duels), simulation, tipping points, who can't enter (no DOM)
-  assets/js/explain.js      verdicts, reasons, commentary, worked formulas (loaded with the first fight)
-  assets/js/gl.js           tiny WebGL2 engine: instanced toy-vinyl shading, soft shadows, sky, fog, ACES
-  assets/js/avatars.js      procedural rigged 3D toy avatars and their poses (no model files)
-  assets/js/stage.js        the 3D arena: sets per test, face-off intro, winner close-up, slow-mo, confetti, UI insets
-  assets/js/stage-fight.js  the brawl: boxing ring, punches, kicks, pounces, throws, knock-downs (loaded with the first brawl)
+  assets/js/explain.js      verdicts, reasons, commentary, worked formulas (used by build.mjs)
   assets/js/unlock.js       fighter unlocks: the clicker (20 taps = 1 spin) and the wheel (loaded on demand)
-  assets/js/thumbs.js       renders picker portraits on the device (blob: URLs, no image downloads)
-  assets/js/share.js        deep links, result card PNG, 1080×1920 video, BRAND strings
-  assets/js/audio.js        synthesized sound effects (WebAudio, no audio files)
-  assets/js/app.js          UI: picker panel, arena HUD, bets, results, sharing, Daily Clash dialog
   assets/js/config.js       GA4/GTM, AdSense, consent: the only file to edit to turn on money
   assets/js/monetize.js     consent mode v2 + analytics + lazy ad slots
-  _dev/                     dev-only pages (avatars.html gallery, stage.html frames via ?at=, brand.html OG + icons); not deployed
+  _dev/                     dev-only pages (sprites.html gallery, arena2d.html frames via ?at=); not deployed
 src/pages/                  about, methodology, privacy, terms, 404 (templates for build.mjs)
 scripts/build.mjs           generates /vs/ pages, rankings, info pages, sitemap.xml, robots.txt
 scripts/serve.mjs           zero-dependency local server
@@ -66,7 +69,7 @@ node scripts/serve.mjs 8080   # http://localhost:8080
 
 No npm install: there are no dependencies. Generated pages are gitignored; the deploy workflow builds them.
 
-**Regenerating the OG image and icons**: open `http://localhost:8080/_dev/brand.html`. It draws `og` (1200×630, save as JPEG) and the 180/192/512/maskable icons on canvases, which you save to `public/assets/img/`.
+The old 3D lab (WebGL arena, ten playable tests) was removed on 2026-12-14. A full copy of the project from before that, including `_dev/brand.html`, which draws the OG image and the icons, is on the owner's computer, next to this repo, in `clashlabs_3d_bck`.
 
 ## Go-live checklist (owner steps)
 
@@ -87,24 +90,24 @@ Check live with curl: the apex returns 200, `http://` and `www` redirect with 30
 
 | What | Transfer (gzip) |
 |---|---|
-| First visit (HTML, CSS, JS needed for the first paint, icon) | about 110 KB |
+| First visit (HTML, CSS, JS needed for the first paint) | about 87 KB |
 | Each extra matchup page (assets cached) | about 5 KB |
-| Result card and video | 0: made on the user's device |
+| Picture and video | 0: made on the user's device |
 | OG image (social crawlers only) | 110 KB |
 
-100 GB ÷ 110 KB ≈ **900,000 first visits a month (about 30,000 a day)**, more with return visits. Ads are served by Google and don't count. If you get close, put Cloudflare's free plan in front of the domain.
+100 GB ÷ 87 KB ≈ **1.15 million first visits a month (about 38,000 a day)**, more with return visits. Ads are served by Google and don't count. If you get close, put Cloudflare's free plan in front of the domain.
 
 ## Launch plan (low budget)
 
-1. Record 5–10 vertical clips with **Export video** (100 men vs gorilla, 1M ants vs elephant lift, 50 chickens vs wolf) and post one a day on TikTok, Reels and Shorts. The hook goes in the first second: "How many chickens does it take to beat a wolf?"
+1. Record 5–10 vertical clips with **Get the video** (100 toddlers vs a goose, 100 men vs a gorilla, 300 robot vacuums vs a giant cat) and post one a day on TikTok, Reels and Shorts. The hook goes in the first second: "How many chickens does it take to beat a wolf?"
 2. Post the most surprising results on r/whowouldwin and r/theydidthemath, with the methodology link. Value first, not "check out my site".
-3. Share the Daily Clash in a few Discord servers and group chats; the Wordle-style score does the rest.
-4. Watch `fight`, `share` (its `content` is link, image, video or daily), `video_export_done`, `daily_lock` and `call_result` in GA4, and double down on the matchups people share most.
+3. Share the Daily in a few Discord servers and group chats; the Wordle-style score does the rest.
+4. Watch `fight`, `result` (twist, right, streak, found), `share` (its `content` is challenge, image, video or daily), `challenge_open` and `video_export_done` in GA4, and double down on the matchups people share most.
 
 ## Rebrand
 
 1. Find and replace `ClashLabs` / `clashlabs` (about 50 places: `index.html`, `src/pages/`, `scripts/build.mjs`, `site.webmanifest`, `config.js`).
-2. Redraw the mark in `public/favicon.svg` and in `public/_dev/brand.js` (same paths), then re-render the OG image and icons.
-3. Colours live in CSS variables at the top of `styles.css` and in `RED`/`BLUE`/`GOLD` in `share.js` (canvas) and `C` in `stage.js` (3D).
+2. Redraw the mark in `public/favicon.svg` and re-render the OG image and icons.
+3. Colours live in CSS variables at the top of `arcade.css` and in `TEAM` in `sprites.js`.
 
 Not affiliated with the UFC or any league, promotion or athlete. Fighters are generic archetypes, not real people.

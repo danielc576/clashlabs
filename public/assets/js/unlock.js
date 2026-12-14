@@ -1,7 +1,7 @@
 /*
  * Fighter unlocks: tap the clicker to charge the wheel (TAPS taps = 1 spin, no limit), spin it, win a locked
  * fighter. Loaded the first time the unlock dialog opens (with unlock.css). Progress lives in localStorage:
- * which fighters are unlocked (app.js, cl-unlock) and the charge (cl-taps). No server, nothing to sign up for.
+ * which fighters are unlocked (cl-unlock) and the charge (cl-taps). No server, nothing to sign up for.
  */
 const TAPS = 20;
 const SEGS = 8;
@@ -33,7 +33,7 @@ function build() {
   const prize = el('div', { class: 'prize', hidden: true, 'aria-live': 'polite' });
   const left = el('p', { class: 'muted small ul-left' });
   api.$('#unlockBody').replaceChildren(
-    el('p', { class: 'muted small', id: 'ckHelp', text: `Tap the bolt to charge the wheel: every ${TAPS} taps is one spin, and you can tap as much as you like. Each spin wins a fighter you haven't unlocked yet, and the one you tapped in the list gets a slice ${WANT_W}× as wide.` }),
+    el('p', { class: 'muted small', id: 'ckHelp', text: `Tap the bolt to charge the wheel: every ${TAPS} taps is one spin, and you can tap as much as you like. Each spin wins a fighter you haven't unlocked yet, and the one you tapped in the list gets a slice ${WANT_W}× as wide.${api.help ? ` ${api.help}` : ''}` }),
     el('div', { class: 'ul-grid' }, el('div', { class: 'ul-col' }, clicker, el('p', { class: 'ck-lbl' })), el('div', { class: 'ul-col' }, wheel, spin)),
     prize, left);
   ui = { clicker, ring, pop, face, wheel, spin, prize, left, segs: [] };
@@ -144,6 +144,7 @@ function land() {
   el('button', { type: 'button', class: 'btn gold', text: 'Use it →', onclick: () => { api.closeDialog(api.$('#unlockDlg')); api.use(e.id); } }));
   ui.prize.hidden = false;
   ui.prize.classList.remove('pop'); void ui.prize.offsetWidth; ui.prize.classList.add('pop');
+  ui.prize.scrollIntoView({ block: 'nearest' });
   if (api.want === e.id) api.want = null;
   render(true);
 }

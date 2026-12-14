@@ -2,6 +2,7 @@
 /*
  * Static generation: one page per matchup (/vs/<a>-vs-<b>/), rankings, info pages, sitemap, robots.
  * Uses the same physics module as the browser, so published numbers always match the live simulator.
+ * public/index.html (the arcade) is the template for the homepage, /vs/ and question pages.
  *
  *   node scripts/build.mjs            (SITE_URL=https://example.com/ adds canonical tags + sitemap)
  */
@@ -14,6 +15,7 @@ const PUB = path.join(ROOT, 'public');
 const SRC = path.join(ROOT, 'src', 'pages');
 const js = (f) => pathToFileURL(path.join(PUB, 'assets', 'js', f)).href;
 const { ROSTER, byId } = await import(js('data.js'));
+const PLAYABLE = new Set((await import(js('clash.js'))).GAMES.map((g) => g.id)); // the tests the arcade can show
 const P = { ...(await import(js('physics.js'))), ...(await import(js('explain.js'))) };
 
 let SITE_URL = (process.env.SITE_URL || '').trim();
@@ -66,10 +68,10 @@ function shell({ title, desc, urlPath, body, depth = 0, noindex = false, abs404 
 <meta property="og:type" content="website">
 <meta property="og:image" content="assets/img/og.jpg">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="theme-color" content="#0d0f24">
+<meta name="theme-color" content="#fffdf7">
 <!-- <meta name="google-adsense-account" content="ca-pub-XXXXXXXXXXXXXXXX"> -->
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="assets/css/styles.css">
+<link rel="stylesheet" href="assets/css/arcade.css">
 <script src="assets/js/config.js" defer></script>
 <script src="assets/js/monetize.js" defer></script>
 ${noindex ? '<meta name="robots" content="noindex">' : ''}
@@ -108,6 +110,9 @@ function matchupData(a, b) {
   const winsA = rows.filter((x) => x.r.winner === 'A').length, winsB = rows.filter((x) => x.r.winner === 'B').length;
   return { rows, winsA, winsB };
 }
+/** A test's name in a table, linked to the arcade when it can be watched there. */
+const playQuery = (t, a, na, b) => `?a=${a}&amp;na=${na}&amp;b=${b}&amp;nb=1${t === 'brawl' ? '' : `&amp;t=${t}`}`;
+const playLink = (t, a, na, b) => (PLAYABLE.has(t.id) ? `<a href="${playQuery(t.id, a, na, b)}">${t.emoji} ${esc(t.name)}</a>` : `${t.emoji} ${esc(t.name)}`);
 const tpCell = (tp) => (tp.n ? P.fmtInt(tp.n) : tp.reason === 'dq' ? 'Can’t compete' : tp.reason === 'space' ? 'Impossible (no room)' : tp.reason === 'solo' ? 'Never (a crowd is no faster)' : 'Never');
 const NT = P.TESTS.length;
 
@@ -125,12 +130,12 @@ function vsPage(a, b) {
   const hero = `<section class="hero">
   <p class="kicker"><a href="./">ClashLabs</a> › Matchups</p>
   <h1>${esc(a.name)} vs ${esc(b.name)}: <span class="hl">who would win?</span></h1>
-  <p class="lede"><b>${esc(summary)}</b> ${hook ? esc(hook) + '. ' : ''}Change the numbers below, pick a test and hit FIGHT to watch it play out.</p>
+  <p class="lede"><b>${esc(summary)}</b> ${hook ? esc(hook) + '. ' : ''}Place your bet below and watch them fight it out.</p>
 </section>`;
   const rowsHtml = d.rows.map((x) => {
     const w = x.r.winner === 'A' ? a : x.r.winner === 'B' ? b : null;
     const wtxt = w ? nm(w) : x.r.winner === 'draw' ? 'Draw' : 'No contest';
-    return `<tr><th scope="row"><a href="?a=${a.id}&amp;na=1&amp;b=${b.id}&amp;nb=1&amp;t=${x.t.id}#lab">${x.t.emoji} ${esc(x.t.name)}</a></th><td class="w-${x.r.winner}">${esc(wtxt)}</td><td>${esc(x.ex.verdict)}</td><td>${esc(tpCell(x.tpA))}</td><td>${esc(tpCell(x.tpB))}</td></tr>`;
+    return `<tr><th scope="row">${playLink(x.t, a.id, 1, b.id)}</th><td class="w-${x.r.winner}">${esc(wtxt)}</td><td>${esc(x.ex.verdict)}</td><td>${esc(tpCell(x.tpA))}</td><td>${esc(tpCell(x.tpB))}</td></tr>`;
   }).join('\n');
   const stat = (label, f) => `<tr><th scope="row">${label}</th><td>${f(a)}</td><td>${f(b)}</td></tr>`;
   const related = (e, other) => ROSTER.filter((x) => x.id !== e.id && x.id !== other.id).sort((x, y) => (popularity(y) - popularity(x)) || (x.id < y.id ? -1 : 1)).slice(0, 8)
@@ -181,10 +186,9 @@ function vsPage(a, b) {
   html = replaceBlock(html, 'HERO', hero);
   html = replaceBlock(html, 'CONTENT', content.replace(/href="\.\.\/\.\.\//g, 'href="__ROOT__').replace(/href="\.\.\/(?!\.)/g, 'href="__VS__'));
   html = replaceBlock(html, 'JSONLD', jsonld);
-  html = html.replace('<body data-preset="">', `<body data-preset="a=${a.id}&amp;na=1&amp;b=${b.id}&amp;nb=1&amp;t=tug">`);
-  html = withAbsoluteOg(rebase(html, 2));
+  html = html.replace('<body data-preset="">', `<body data-preset="a=${a.id}&amp;na=1&amp;b=${b.id}&amp;nb=1">`);
+  html = withAbsoluteOg(rebase(html, 2)).replace(/href="\.\.\/\.\.\/\?a=/g, 'href="?a=');
   html = html.split('href="../../__ROOT__').join('href="../../').split('href="../../__VS__').join('href="../');
-  html = html.replace(/href="\.\.\/\.\.\/\?a=/g, 'href="?a=');
   return { slug, html, urlPath };
 }
 // ------------------------------------------------------------------ question pages (/how-many-men-to-beat-a-gorilla/)
@@ -222,7 +226,7 @@ function questionPage(q) {
   const ex = P.explain(fight);
   const bigR = P.resolve('brawl', { e: a, n: big }, { e: b, n: 1 });
   const oneR = P.resolve('brawl', { e: a, n: 1 }, { e: b, n: 1 });
-  const watch = (na, t) => `?a=${a.id}&amp;na=${na}&amp;b=${b.id}&amp;nb=1&amp;t=${t}#lab`;
+  const watch = (na, t) => playQuery(t, a.id, na, b.id);
   const yes = (r) => (r.winner === 'A' ? 'Yes.' : r.winner === 'B' ? 'No.' : 'It’s a draw.');
   const nOf = (k) => `${P.fmtInt(k)} ${k === 1 ? low(a.short) : ap}`;
   const answer = lead === brawl
@@ -241,7 +245,7 @@ function questionPage(q) {
   const hero = `<section class="hero">
   <p class="kicker"><a href="./">ClashLabs</a> › Questions</p>
   <h1>How many ${esc(ap)} does it take to beat ${an} <span class="hl">${esc(n)}</span>?</h1>
-  <p class="lede"><b>${esc(answer)}</b> The simulator below is set to ${esc(nOf(a.id === 'man' && b.id === 'gorilla' ? 100 : N))} vs 1 ${esc(n)}: hit FIGHT, change the numbers or pick another test.</p>
+  <p class="lede"><b>${esc(answer)}</b> The simulator below is set to ${esc(nOf(a.id === 'man' && b.id === 'gorilla' ? 100 : N))} vs 1 ${esc(n)}: place your bet, or change the numbers.</p>
 </section>`;
   const content = `<section class="content">
   <h2>The short answer: ${esc(nOf(N))}</h2>
@@ -251,7 +255,7 @@ function questionPage(q) {
   <h2>How many ${esc(ap)} it takes, test by test</h2>
   <div class="table-scroll"><table class="vs-table">
     <thead><tr><th scope="col">Test</th><th scope="col">${esc(a.plural)} needed to beat 1 ${esc(n)}</th><th scope="col">Why</th></tr></thead>
-    <tbody>${rows.map((x) => `<tr><th scope="row"><a href="${watch(x.tp.n || 1, x.t.id)}">${x.t.emoji} ${esc(x.t.name)}</a></th><td>${esc(tpCell(x.tp))}</td><td>${esc(P.tippingSentence(x.t.id, a, b, 1, x.tp))}</td></tr>`).join('\n')}</tbody>
+    <tbody>${rows.map((x) => `<tr><th scope="row">${playLink(x.t, a.id, x.tp.n || 1, b.id)}</th><td>${esc(tpCell(x.tp))}</td><td>${esc(P.tippingSentence(x.t.id, a, b, 1, x.tp))}</td></tr>`).join('\n')}</tbody>
   </table></div>
   <h2>Frequently asked</h2>
   <div class="faq">${faq.map(([qq, ans]) => `<details><summary>${esc(qq)}</summary><p>${esc(ans)}</p></details>`).join('')}</div>
@@ -274,7 +278,7 @@ function questionPage(q) {
   html = replaceBlock(html, 'HERO', hero);
   html = replaceBlock(html, 'CONTENT', content);
   html = replaceBlock(html, 'JSONLD', jsonld);
-  html = html.replace('<body data-preset="">', `<body data-preset="a=${a.id}&amp;na=${na}&amp;b=${b.id}&amp;nb=1&amp;t=${lead.t.id}">`);
+  html = html.replace('<body data-preset="">', `<body data-preset="a=${a.id}&amp;na=${na}&amp;b=${b.id}&amp;nb=1">`);
   html = withAbsoluteOg(rebase(html, 1)).replace(/href="\.\.\/\?a=/g, 'href="?a=');
   return { slug: q.slug, html, urlPath };
 }
@@ -327,7 +331,7 @@ function testsDetail() {
   <p>${esc(t.blurb)} ${esc(t.idea)}</p>
   <dl class="law-terms">${t.terms.map(([s, d]) => `<div><dt><code>${esc(s)}</code></dt><dd>${esc(d)}</dd></div>`).join('')}</dl>
   <ul class="worked">${ex.map((e) => `<li><b>${esc(e.short)}:</b> ${esc(P.worked(t.id, e))}</li>`).join('')}</ul>
-  <p><a href="./?a=man&amp;na=${t.duel ? 1 : 5}&amp;b=gorilla&amp;nb=1&amp;t=${t.id}#lab">▶ Watch ${t.duel ? 'a man' : '5 men'} vs a gorilla</a> · <a href="methodology.html#m-${t.id}">Full method</a></p>
+  <p>${PLAYABLE.has(t.id) ? `<a href="./${playQuery(t.id, 'man', t.duel ? 1 : 5, 'gorilla')}">▶ Watch ${t.duel ? 'a man' : '5 men'} vs a gorilla</a> · ` : ''}<a href="methodology.html#m-${t.id}">Full method</a></p>
 </section>`).join('\n');
 }
 /** FAQPage JSON-LD built from the page's own <details>, so the two never disagree. */

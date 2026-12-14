@@ -30,6 +30,9 @@ jobs:
       - name: Physics calibration landmarks
         run: node scripts/check.mjs
 
+      - name: Arcade fight checks
+        run: node scripts/check-clash.mjs
+
       - name: Generate matchup pages, rankings and sitemap
         env:
           SITE_URL: ${{ vars.SITE_URL || 'https://clashlabs.io/' }}
