@@ -37,7 +37,9 @@ const ROOT = new URL('../../', import.meta.url);
 const cfg = window.SITE_CONFIG || {};
 const SITE = cfg.siteUrl || ROOT.href, HOST = new URL(SITE).host.replace(/^www\./, '');
 
-const query = new URLSearchParams(location.search), preset = new URLSearchParams(document.body.dataset.preset || '');
+// the pages' own "watch" links carry the match after a #, so search engines don't see thousands of copies; shared links use ?
+const inHash = () => location.hash.startsWith('#a=');
+const query = new URLSearchParams(inHash() ? location.hash.slice(1) : location.search), preset = new URLSearchParams(document.body.dataset.preset || '');
 const param = (k) => query.get(k) ?? preset.get(k);
 
 // ------------------------------------------------------------------ state
@@ -483,7 +485,10 @@ async function openDaily() {
     watch(q) { setMatch(matchup(side(q.a, q.n), side(q.b), q.test)); fight('A', true); track('daily_watch', { test: q.test }); } });
 }
 for (const a of $$('[data-daily]')) a.addEventListener('click', (e) => { if (e.metaKey || e.ctrlKey) return; e.preventDefault(); openDaily(); });
-addEventListener('hashchange', () => { if (location.hash === '#daily') openDaily(); });
+addEventListener('hashchange', () => {
+  if (location.hash === '#daily') openDaily();
+  else if (inHash()) location.replace(`${location.pathname}?${location.hash.slice(1)}`);
+});
 
 fit();
 refresh({ url: false });

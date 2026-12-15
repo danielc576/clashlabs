@@ -111,7 +111,8 @@ function matchupData(a, b) {
   return { rows, winsA, winsB };
 }
 /** A test's name in a table, linked to the arcade when it can be watched there. */
-const playQuery = (t, a, na, b) => `?a=${a}&amp;na=${na}&amp;b=${b}&amp;nb=1${t === 'brawl' ? '' : `&amp;t=${t}`}`;
+// after a # and not a ?: to Google every ?a=… is another page, and there were 5,600 of them, all duplicates
+const playQuery = (t, a, na, b) => `#a=${a}&amp;na=${na}&amp;b=${b}&amp;nb=1${t === 'brawl' ? '' : `&amp;t=${t}`}`;
 const playLink = (t, a, na, b) => (PLAYABLE.has(t.id) ? `<a href="${playQuery(t.id, a, na, b)}">${t.emoji} ${esc(t.name)}</a>` : `${t.emoji} ${esc(t.name)}`);
 const tpCell = (tp) => (tp.n ? P.fmtInt(tp.n) : tp.reason === 'dq' ? 'Can’t compete' : tp.reason === 'space' ? 'Impossible (no room)' : tp.reason === 'solo' ? 'Never (a crowd is no faster)' : 'Never');
 const NT = P.TESTS.length;
@@ -187,7 +188,7 @@ function vsPage(a, b) {
   html = replaceBlock(html, 'CONTENT', content.replace(/href="\.\.\/\.\.\//g, 'href="__ROOT__').replace(/href="\.\.\/(?!\.)/g, 'href="__VS__'));
   html = replaceBlock(html, 'JSONLD', jsonld);
   html = html.replace('<body data-preset="">', `<body data-preset="a=${a.id}&amp;na=1&amp;b=${b.id}&amp;nb=1">`);
-  html = withAbsoluteOg(rebase(html, 2)).replace(/href="\.\.\/\.\.\/\?a=/g, 'href="?a=');
+  html = withAbsoluteOg(rebase(html, 2));
   html = html.split('href="../../__ROOT__').join('href="../../').split('href="../../__VS__').join('href="../');
   return { slug, html, urlPath };
 }
@@ -279,7 +280,7 @@ function questionPage(q) {
   html = replaceBlock(html, 'CONTENT', content);
   html = replaceBlock(html, 'JSONLD', jsonld);
   html = html.replace('<body data-preset="">', `<body data-preset="a=${a.id}&amp;na=${na}&amp;b=${b.id}&amp;nb=1">`);
-  html = withAbsoluteOg(rebase(html, 1)).replace(/href="\.\.\/\?a=/g, 'href="?a=');
+  html = withAbsoluteOg(rebase(html, 1));
   return { slug: q.slug, html, urlPath };
 }
 
