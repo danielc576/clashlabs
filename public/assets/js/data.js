@@ -172,7 +172,7 @@ export const ROSTER = [
     fact: 'Silverbacks weigh 140 to 200 kg. The popular "10 times stronger than a human" claim has never been measured.',
     look: { type: 'ape', species: 'gorilla', fur: '#2e2e38', back: '#9a9eab', face: '#4a4a56' } },
   { id: 'lion', hook: true, name: 'Lion', plural: 'Lions', cat: 'wild', mass: 190, h: 1.2, len: 2.0, wid: 0.6, legs: 4, limb: 'paw', armLen: 0.75,
-    mu: 0.9, pull: 1.3, push: 1.2, armF: 1200, lift: 1.2, pw: 5, spd: 22, team: 0.65, stam: 0.4,
+    mu: 0.9, pull: 1.3, push: 1.2, armF: 1200, lift: 1.2, pw: 5, spd: 20.6, team: 0.65, stam: 0.4,
     fact: 'The only truly social big cat. Prides hunt as a team, but lions are sprinters with little stamina.',
     look: { type: 'quad', head: 'cat', body: '#e3aa55', belly: '#f4d699', dark: '#a86b26', mane: '#9a4f18', nose: '#6b3a2a', eye: '#c98a1a', tail: 'tuft', legLen: 0.42, bodyL: 1.5, bodyW: 0.22, bodyH: 0.22, headR: 0.2, neck: 0.1, neckTilt: 0.5, legR: 0.075, earR: 0.22, extras: ['mane'] } },
   { id: 'tiger', hook: true, name: 'Bengal Tiger', short: 'Tiger', plural: 'Tigers', cat: 'wild', mass: 220, h: 1.1, len: 2.2, wid: 0.6, legs: 4, limb: 'paw', armLen: 0.8,

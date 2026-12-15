@@ -15,7 +15,8 @@ const PUB = path.join(ROOT, 'public');
 const SRC = path.join(ROOT, 'src', 'pages');
 const js = (f) => pathToFileURL(path.join(PUB, 'assets', 'js', f)).href;
 const { ROSTER, byId } = await import(js('data.js'));
-const PLAYABLE = new Set((await import(js('clash.js'))).GAMES.map((g) => g.id)); // the tests the arcade can show
+const { GAMES, hash } = await import(js('clash.js'));
+const PLAYABLE = new Set(GAMES.map((g) => g.id)); // the tests the arcade can show
 const P = { ...(await import(js('physics.js'))), ...(await import(js('explain.js'))) };
 
 let SITE_URL = (process.env.SITE_URL || '').trim();
@@ -121,7 +122,7 @@ function vsPage(a, b) {
   const slug = slugOf(a, b);
   const d = matchupData(a, b);
   const overall = d.winsA > d.winsB ? a : d.winsB > d.winsA ? b : null;
-  const tug = d.rows[0];
+  const tug = d.rows.find((x) => x.t.id === 'tug');
   const hook = tug.tpA.n && tug.tpA.n > 1 ? `It takes ${P.fmtInt(tug.tpA.n)} ${a.plural.toLowerCase()} to out-pull one ${nm(b).toLowerCase()}` :
     tug.tpB.n && tug.tpB.n > 1 ? `It takes ${P.fmtInt(tug.tpB.n)} ${b.plural.toLowerCase()} to out-pull one ${nm(a).toLowerCase()}` : '';
   const summary = overall ? `One-on-one, the ${nm(overall)} wins ${Math.max(d.winsA, d.winsB)} of ${NT} tests.` : `One-on-one, they split the ${NT} tests ${d.winsA}–${d.winsB}.`;
@@ -216,13 +217,25 @@ function low(s) { return s.replace(/^[A-Z](?![A-Z.])/, (c) => c.toLowerCase()); 
 const questionFor = (a, b) => QUESTIONS.find((q) => (q.a === a && q.b === b) || (q.a === b && q.b === a));
 const qTitle = (q) => `How many ${q.ap} to beat ${q.an} ${q.n}?`;
 
+/**
+ * The bet a question page opens on. The page prints how the fight ends, so the arena starts with a contest it hasn't
+ * answered yet: a tug of war just above or just below its tipping point (the wall run when the answer is the tug's).
+ */
+function openBet(q, leadId) {
+  const { a, b } = q;
+  if (leadId === 'tug') return { t: 'wall', n: 1, at: 'in a wall run' };
+  const tp = P.tippingPoint('tug', a, b, 1).n || 1, up = hash(q.slug) % 2 === 0;
+  const round = (x) => { const k = 10 ** Math.max(0, Math.floor(Math.log10(x)) - 1); return Math.max(1, (up ? Math.ceil(x / k) : Math.floor(x / k)) * k); };
+  return { t: 'tug', n: tp === 1 ? 1 : round(tp * (up ? 1.15 : 0.85)), at: 'in a tug of war' };
+}
+
 function questionPage(q) {
   const { a, b, n, an, ap } = q;
   const big = a.id === 'ant' ? 1e6 : 100;
   const rows = P.TESTS.map((t) => ({ t, tp: P.tippingPoint(t.id, a, b, 1) }));
   const brawl = rows.find((x) => x.t.id === 'brawl');
   const lead = brawl.tp.n ? brawl : rows.find((x) => x.t.id === 'tug');
-  const N = lead.tp.n;
+  const N = lead.tp.n, bet = openBet(q, lead.t.id);
   const fight = P.resolve(lead.t.id, { e: a, n: N }, { e: b, n: 1 });
   const ex = P.explain(fight);
   const bigR = P.resolve('brawl', { e: a, n: big }, { e: b, n: 1 });
@@ -246,7 +259,7 @@ function questionPage(q) {
   const hero = `<section class="hero">
   <p class="kicker"><a href="./">ClashLabs</a> › Questions</p>
   <h1>How many ${esc(ap)} does it take to beat ${an} <span class="hl">${esc(n)}</span>?</h1>
-  <p class="lede"><b>${esc(answer)}</b> The simulator below is set to ${esc(nOf(a.id === 'man' && b.id === 'gorilla' ? 100 : N))} vs 1 ${esc(n)}: place your bet, or change the numbers.</p>
+  <p class="lede"><b>${esc(answer)}</b> Now bet on a different one: ${esc(nOf(bet.n))} vs 1 ${esc(n)} ${bet.at}.</p>
 </section>`;
   const content = `<section class="content">
   <h2>The short answer: ${esc(nOf(N))}</h2>
@@ -273,13 +286,12 @@ function questionPage(q) {
       { '@type': 'FAQPage', mainEntity: faq.map(([qq, ans]) => ({ '@type': 'Question', name: qq, acceptedAnswer: { '@type': 'Answer', text: ans } })) }
     ]
   }).replace(/</g, '\\u003c')}</script>`;
-  const na = a.id === 'man' && b.id === 'gorilla' ? 100 : N;
   let html = template;
   html = replaceBlock(html, 'META', headMeta({ title, desc, urlPath }));
   html = replaceBlock(html, 'HERO', hero);
   html = replaceBlock(html, 'CONTENT', content);
   html = replaceBlock(html, 'JSONLD', jsonld);
-  html = html.replace('<body data-preset="">', `<body data-preset="a=${a.id}&amp;na=${na}&amp;b=${b.id}&amp;nb=1">`);
+  html = html.replace('<body data-preset="">', `<body data-preset="a=${a.id}&amp;na=${bet.n}&amp;b=${b.id}&amp;nb=1&amp;t=${bet.t}">`);
   html = withAbsoluteOg(rebase(html, 1));
   return { slug: q.slug, html, urlPath };
 }

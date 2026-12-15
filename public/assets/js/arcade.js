@@ -75,7 +75,7 @@ function initial() {
   const a = param('a'), b = param('b');
   if (castById[a] || castById[b]) {
     const one = (id, k) => side(castById[id] ? id : k === 'a' ? 'man' : 'angrygoose', parseCount(param('n' + k)) || 1, param('m' + k) || 'normal');
-    return matchup(one(a, 'a'), one(b, 'b'), param('t'));
+    return matchup(one(a, 'a'), one(b, 'b'), query.has('a') ? query.get('t') : param('t')); // a link without t is a fight, also on a page that opens on the tug
   }
   // a first visit opens on the goose; later ones on a ready-made matchup that hasn't been fought yet
   const fresh = presets.map(fromPreset).filter(isNew);
