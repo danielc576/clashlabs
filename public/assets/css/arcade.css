@@ -123,7 +123,9 @@ body.fighting .games { pointer-events: none; opacity: 0.45; }
 .link { justify-self: center; min-height: 44px; padding: 0 1rem; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; color: var(--muted); }
 .send { display: grid; gap: 0.6rem; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; max-width: 420px; }
 .send .btn { padding-inline: 0.3rem; }
-.tiktok { background: var(--ink); color: #fff; }
+.send .wide { grid-column: 1 / -1; }
+a.btn:hover { color: var(--ink); }
+.tiktok, a.tiktok:hover { background: var(--ink); color: #fff; }
 .instagram { background: #ffb3d9; }
 .facebook { background: #a9cdff; }
 .studio { display: flex; gap: 1rem; align-items: center; border-top: 3px dashed var(--ink); padding-top: 0.9rem; }

@@ -393,14 +393,28 @@ async function record(ev) {
   track('video_export_start', { test: S.test });
   try {
     const { blob, ext } = await studio.recordClip(mine.f, { site: HOST, mount: screen, onProgress: (k) => { bar.style.width = `${Math.round(k * 100)}%`; }, alive: () => run === mine });
-    const name = fileName(ext), words = caption(), phone = files.canShareFile(blob, name);
-    const save = async () => { const r = await files.save(blob, name); if (r === 'downloaded') toast('Video saved!'); track('share', { method: r, content: 'video' }); };
-    const to = async (app) => { const r = await files.sendTo(app, blob, name, words); if (r === 'opened') toast(`Video saved and caption copied. Upload it on ${app.name}.`); track('share', { method: app.id, content: 'video' }); };
+    const name = fileName(ext), words = caption(), url = shareUrl({ pick: mine.pick }), menu = files.canShareFile(blob, name);
+    const sent = (method) => track('share', { method, content: 'video' });
+    const webm = ext === 'mp4' ? '' : ' This browser records WebM, which Instagram refuses.';
+    const note = el('p', { class: 'small', text: (menu ? 'Pick the app in the menu, then paste the caption: we copy it for you.'
+      : coarse ? 'Save it, then post it from TikTok or Instagram.' : 'TikTok and Instagram: we save the video and copy a caption, you add the file there. Facebook gets the link, not the video.') + webm });
+    const saved = (r) => {
+      if (r !== 'downloaded') return;
+      toast('Video saved, caption copied!');
+      if (coarse) note.textContent = `Saved. Open TikTok or Instagram and pick it from your gallery. Not there? Open this page in Chrome or Safari.${webm}`;
+    };
+    const share = async () => { const r = await files.share(blob, name, words); saved(r); sent(r); };
+    const save = async () => { const r = menu ? await files.save(blob, name) : files.saveWithCaption(blob, name, words); if (menu && r === 'downloaded') toast('Video saved!'); else saved(r); sent(r); };
+    const copyLink = async () => { try { await navigator.clipboard.writeText(url); toast('Link copied!'); } catch { prompt('Copy this:', url); } sent('link'); };
     box.replaceChildren(el('video', { src: URL.createObjectURL(blob), controls: true, loop: true, playsinline: true, class: 'screen' }),
       el('div', {}, el('b', { text: 'Your video is ready 🎬' }),
-        el('div', { class: 'send' }, el('button', { type: 'button', class: 'btn gold', onclick: save }, '⬇️ Save'),
-          files.APPS.map((a) => el('button', { type: 'button', class: `btn ${a.id}`, onclick: () => to(a) }, a.name))),
-        el('p', { class: 'small', text: `${phone ? 'Pick the app in the menu that opens, then paste the caption: it is already copied.' : 'We save the video, copy the caption and open the app’s upload page.'}${ext === 'mp4' ? '' : ' This browser records WebM, which Instagram refuses.'}` })));
+        el('div', { class: 'send' },
+          menu ? el('button', { type: 'button', class: 'btn gold wide', onclick: share }, '📤 Share to TikTok, Instagram…') : null,
+          el('button', { type: 'button', class: `btn wide${menu ? '' : ' gold'}`, onclick: save }, '⬇️ Save video'),
+          coarse ? null : [...files.UPLOADS.map((u) => el('a', { class: `btn ${u.id}`, href: u.url, target: '_blank', rel: 'noopener noreferrer', onclick: () => { saved(files.saveWithCaption(blob, name, words)); note.textContent = u.how + webm; sent(u.id); } }, `Post on ${u.name}`)),
+            el('button', { type: 'button', class: 'btn', onclick: copyLink }, '🔗 Copy link'),
+            el('a', { class: 'btn facebook', href: files.facebookUrl(url), target: '_blank', rel: 'noopener noreferrer', onclick: () => sent('facebook') }, 'Share on Facebook')]),
+        note));
     box.scrollIntoView({ block: 'nearest', behavior: reduced ? 'auto' : 'smooth' });
     track('video_export_done', { ext });
   } catch (e) {

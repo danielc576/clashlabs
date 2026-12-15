@@ -22,20 +22,27 @@ function download(blob, name) {
 export async function save(blob, name) {
   return (iOS() && canShareFile(blob, name) && await sheet(blob, name)) || download(blob, name);
 }
-/** The networks in the share row. A website can't post into them: phones get the share menu, computers the upload page. */
-export const APPS = [
-  { id: 'tiktok', name: 'TikTok', url: 'https://www.tiktok.com/upload' },
-  { id: 'instagram', name: 'Instagram', url: 'https://www.instagram.com/' },
-  { id: 'facebook', name: 'Facebook', url: 'https://www.facebook.com/reels/create' }
-];
-export async function sendTo(app, blob, name, caption) {
-  // not awaited: the share menu and the new tab have to open within the tap
-  if (navigator.clipboard) navigator.clipboard.writeText(caption).catch(() => {});
-  if (canShareFile(blob, name)) { const r = await sheet(blob, name); if (r) return r; }
-  download(blob, name);
-  window.open(app.url, '_blank', 'noopener');
-  return 'opened';
+const copy = (text) => { if (navigator.clipboard) navigator.clipboard.writeText(text).catch(() => {}); };
+/**
+ * The phone's share menu, where people pick TikTok, Instagram or WhatsApp: a website can't post a video into them.
+ * When the menu refuses, the file is saved instead. The caption goes on the clipboard either way.
+ */
+export async function share(blob, name, caption) {
+  copy(caption); // not awaited: the menu has to open within the tap
+  return (await sheet(blob, name)) || download(blob, name);
 }
+/** A download plus the caption, for computers and for phones that can't share a file. */
+export function saveWithCaption(blob, name, caption) {
+  copy(caption);
+  return download(blob, name);
+}
+/** Where computers post a video. Neither takes a file from a website, so `how` says what to do with the saved one; Instagram has no address for its upload window. */
+export const UPLOADS = [
+  { id: 'tiktok', name: 'TikTok', url: 'https://www.tiktok.com/upload', how: 'On TikTok, pick the saved video and paste the caption.' },
+  { id: 'instagram', name: 'Instagram', url: 'https://www.instagram.com/', how: 'On Instagram, click Create (+), pick the saved video and paste the caption.' }
+];
+/** Facebook's own "new post" window. It takes a link, never a file. */
+export const facebookUrl = (url) => `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}`;
 
 export function videoSupported() {
   return typeof MediaRecorder !== 'undefined' && !!HTMLCanvasElement.prototype.captureStream;
